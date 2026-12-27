@@ -4,6 +4,8 @@ David R. Jones · December 2026
 
 > **Status:** private, in preparation.
 
+**Paper:** [Tetris clearing with only O pieces is NP-complete](paper/tetris-o-clearing.pdf) (PDF, 9 pages; [LaTeX source](paper/tetris-o-clearing.tex)).
+
 ## Main result
 
 **Tetris clearing** asks: given an initial board and a sequence of pieces, can the player place every piece so
@@ -75,7 +77,7 @@ The build has no warnings.
 | `OClearing/Slots.lean`, `Funnel.lean`, `Labelled.lean`, `Fresh.lean`, `SlotLemma.lean`, `Order.lean`, `Twin.lean`, `PlayInv.lean`, `BoardFacts.lean`, `Initial.lean`, `Pairs.lean`, `Trace.lean`, `Readers.lean`, `Soundness.lean` | Soundness: column pairs, untouched padding rows, forced pairs of rows, the readers that recover an assignment |
 | `OClearing/Abstract.lean`, `Moves.lean`, `Route.lean`, `Steps.lean`, `CompleteFrame.lean`, `StateF.lean`, `StateBlock.lean`, `ExtRoute.lean`, `BlockSteps.lean`, `Stage.lean`, `Hit.lean`, `Locks.lean`, `FalseLocks.lean`, `Phases.lean`, `Blocks.lean`, `Final.lean` | Completeness: abstract boards, routed locks, the schedule block by block, the caps and the final piece |
 | `CheckAxioms.lean` | Prints the axioms of the main theorems |
-| `paper/tetris-o-clearing.tex`, `paper/tetris-o-clearing.pdf` | The article |
+| [`paper/tetris-o-clearing.pdf`](paper/tetris-o-clearing.pdf), [`paper/tetris-o-clearing.tex`](paper/tetris-o-clearing.tex) | The paper and its LaTeX source |
 
 ## Relation to earlier work
 
@@ -103,7 +105,7 @@ O-clearing. A search cannot be exhaustive, and any claim of novelty would need i
 ## License
 
 The Lean code and the rest of this repository are licensed under the Apache License 2.0 ([LICENSE](LICENSE)), the
-license used by Mathlib. The article in `paper/` and the documentation in `docs/` are licensed under CC BY 4.0
+license used by Mathlib. The paper in `paper/` is licensed under CC BY 4.0
 ([paper/LICENSE](paper/LICENSE)). Copyright 2026 David R. Jones.
 
 ## Provenance
