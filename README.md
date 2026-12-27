@@ -2,8 +2,7 @@
 
 David R. Jones · December 2026
 
-> **Status:** private, in preparation. The Lean code and the manuscript are being added; the theorem names
-> below are those of the development and may still be tidied.
+> **Status:** private, in preparation. The Lean code is complete; the manuscript is being added.
 
 ## Main result
 
@@ -60,6 +59,22 @@ lake exe cache get
 lake build
 lake env lean CheckAxioms.lean
 ```
+
+`CheckAxioms.lean` prints the axioms of the six main theorems; each is `[propext, Classical.choice, Quot.sound]`.
+The build has no warnings.
+
+## Files
+
+| Files | Contents |
+|---|---|
+| `OClearing/Model.lean` | The game: boards, moves, locks, row clears, plays, `Clearable` |
+| `OClearing/Construction.lean` | Monotone formulas, `Sat`, `WF`, and the board `φ.board` and count `φ.count` |
+| `OClearing/Main.lean` | `complete`, `sound`, `reduction` |
+| `OClearing/Variants.lean` | Fixed spawn column, permissive loss rules, clearing with any number of pieces |
+| `OClearing/Complexity.lean` | Size bounds, computed reachability, the verifier `checkPlay` |
+| `OClearing/Slots.lean`, `Funnel.lean`, `Labelled.lean`, `Fresh.lean`, `SlotLemma.lean`, `Order.lean`, `Twin.lean`, `PlayInv.lean`, `BoardFacts.lean`, `Initial.lean`, `Pairs.lean`, `Trace.lean`, `Readers.lean`, `Soundness.lean` | Soundness: column pairs, untouched padding rows, forced pairs of rows, the readers that recover an assignment |
+| `OClearing/Abstract.lean`, `Moves.lean`, `Route.lean`, `Steps.lean`, `CompleteFrame.lean`, `StateF.lean`, `StateBlock.lean`, `ExtRoute.lean`, `BlockSteps.lean`, `Stage.lean`, `Hit.lean`, `Locks.lean`, `FalseLocks.lean`, `Phases.lean`, `Blocks.lean`, `Final.lean` | Completeness: abstract boards, routed locks, the schedule block by block, the caps and the final piece |
+| `CheckAxioms.lean` | Prints the axioms of the main theorems |
 
 ## Relation to earlier work
 
