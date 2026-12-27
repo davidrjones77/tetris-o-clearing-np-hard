@@ -113,8 +113,8 @@ Tetris mathematics alone, which needs only Mathlib, run `lake build OClearing`.
 
 `CheckAxioms.lean` prints the axioms of the main theorems; each is `[propext, Classical.choice, Quot.sound]`.
 For an optional check by a separate type checker, run these commands in Bash after building.
-They use Lean's exporter and [Nanoda](https://github.com/ammkrn/nanoda_lib). The configuration
-permits only the three axioms above and prints the theorem statements.
+They use Lean's exporter and [Nanoda](https://github.com/ammkrn/nanoda_lib), both included
+in the Lean v4.36.0 toolchain. The configuration permits only the three axioms above and prints the theorem statements.
 
 ```bash
 set -o pipefail
@@ -157,7 +157,7 @@ To rebuild the paper, run `latexmk -pdf tetris-o-clearing.tex` in `paper/`.
   survival for each tetromino type except O; O-clearing and O-survival named as the main open problems for
   tetrominoes, with O-clearing thought plausibly in P.
 * T. Ishibashi, R. Yoshinaka, A. Shinohara, *Tetris Survival is Hard with Only O Pieces*, arXiv:2611.40718
-  (30 Nov 2026). O-survival is NP-complete; O-clearing left open.
+  (2026). O-survival is NP-complete; O-clearing left open.
 * H. J. Hoogeboom, W. A. Kosters, *Tetris and decidability*, Inf. Process. Lett. 89 (2004) 267–272. From an empty
   board, O pieces that clear it must fill fixed pairs of columns; our column-pair lemma is the analogue for a given
   board.
@@ -167,8 +167,8 @@ The paper gives further references, including earlier offline, two-type and smal
 ## What is not claimed
 
 * Anything about O-survival (that is Ishibashi, Yoshinaka and Shinohara's result).
-* Hardness under "hard drops only" or high-gravity variants, in which pieces cannot move sideways once low on the
-  board.
+* Hardness under "hard drops only", in which a piece cannot move sideways once it is dropped, or under high-gravity
+  (20G) rules.
 * A priority guarantee based on a literature search.
 
 ## License
