@@ -93,5 +93,5 @@ license used by Mathlib. The article in `paper/` and the documentation in `docs/
 ## Provenance
 
 The result, proof and Lean formalization were developed with substantial assistance from AI systems, mainly Claude
-(Anthropic), with the reduction first proposed by Codex (OpenAI). David R. Jones, who has a background in software
+(Anthropic), with the reduction first proposed by Codex (OpenAI, GPT-6.3 Astra). David R. Jones, who has a background in software
 engineering, directed and checked the work and is responsible for its content.
