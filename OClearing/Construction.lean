@@ -3,8 +3,9 @@ import OClearing.Model
 /-!
 # The reduction from monotone SAT
 
-A monotone clause is all-positive or all-negative. Monotone SAT is NP-complete (any CNF
-reduces to it, see `OClearing.Monotone`).
+A monotone clause is all-positive or all-negative. Monotone SAT is NP-complete (E. M. Gold,
+1978): replacing each negated variable by a new variable `x'` and adding the clauses `x ∨ x'`
+and `¬x ∨ ¬x'` turns any CNF formula into a monotone one with the same satisfiability.
 
 **Columns.** Clause `k` (of `m`) owns the eight columns `8k … 8k+7`. Every slot has width
 two. Slot `A` is at `8k`. A positive clause has its target slot `X` at `8k+2`; a negative
@@ -94,9 +95,5 @@ def count : ℕ := ((List.range φ.height).map fun r => (φ.openRow r).card).sum
 
 end MCNF
 
-/-- Row masks (filled bits, bottom first) in the input format of the repository's `oslot`. -/
-def MCNF.oslotLine (φ : MCNF) : String :=
-  let masks := φ.board.rows.map fun s => s.sum fun c => 2 ^ c
-  String.intercalate " " ((φ.width :: (φ.height + 2) :: masks).map toString)
 
 end OClearing
