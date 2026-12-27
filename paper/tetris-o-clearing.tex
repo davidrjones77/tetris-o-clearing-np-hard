@@ -54,14 +54,13 @@ rotates it, until it locks, and every row that becomes full is removed. In the o
 Breukelaar, Demaine, Hohenberger, Hoogeboom, Kosters and Liben-Nowell \cite{BDHHKL04}, the initial board and the
 whole sequence of pieces are known in advance. \emph{Tetris clearing} asks whether the player can place all the
 pieces so that the board ends empty; it is NP-complete \cite{BDHHKL04}, also on boards with eight columns or four
-rows \cite{ACDDHLS20}, and with pieces of only two types \cite{MDHL24}. The MIT Hardness Group, Brunner, Demaine,
-Hendrickson and Li \cite{MBDHL26} proved it NP-hard when all pieces have the same type, for each of the seven
-tetrominoes except the O piece, the $2\times 2$ square. Their proofs use rotations, through the kicks of the Super
-Rotation System, and the O piece does not rotate. They named the complexity of clearing and of survival with only O
-pieces as the main open problems for tetromino types \cite[\S10]{MBDHL26}, and for clearing they considered a
-polynomial-time algorithm plausible, since the O piece does not rotate, while noting that the row-clearing mechanic
-makes this difficult to prove. Ishibashi, Yoshinaka and Shinohara \cite{IYS26} proved that survival with only O
-pieces is NP-complete, by a reduction in which no row is ever cleared; clearing was left open.
+rows \cite{ACDDHLS20}, and NP-hard with pieces of only two types \cite{MDHL24}. The MIT Hardness Group, Brunner,
+Demaine, Hendrickson and Li \cite{MBDHL26} proved it NP-hard when all pieces have the same type, under the Super
+Rotation System, for each of the seven tetrominoes except the O piece, the $2\times 2$ square, which is the one
+tetromino that does not rotate. They named the complexity of clearing and of survival with only O pieces as the main
+open problems for tetromino types \cite[\S10]{MBDHL26}; for clearing they considered membership in P plausible, and
+noted that row clearing stands in the way of a proof. Ishibashi, Yoshinaka and Shinohara \cite{IYS26} proved that
+survival with only O pieces is NP-complete; clearing was left open.
 
 \begin{mainthm}
 Tetris clearing is NP-complete when every piece of the sequence is an O piece.
@@ -78,9 +77,9 @@ sideways once it starts falling; our play slides pieces sideways deep inside the
 \subsection*{Method}
 All pieces are O pieces and the board has odd width. A row that starts empty can only ever receive pairs of
 horizontally adjacent cells, so it is never full and never cleared; hence a play that empties the board never
-places a cell in such a row, and every piece fills two cells in each of two rows of the original board. Since every
-opening of the board has width two and starts at an even column, every piece fills such a \emph{slot}
-(Lemma~\ref{lem:slots}). Inside one slot, a piece rests on the rows below it, which forces the rows in which the slot
+places a cell in such a row, and every piece fills two cells in each of two rows of the original board. The empty
+cells of every row of the board come in \emph{slots}, pairs of columns starting at an even column, and every piece
+fills one slot in each of its two rows (Lemma~\ref{lem:slots}). Inside one slot, a piece rests on the rows below it, which forces the rows in which the slot
 is open to be filled in prescribed pairs (Lemma~\ref{lem:twin}). These two facts make the board rigid enough to read
 off an assignment. Each clause owns a compartment whose target, at the bottom of the board, is covered by the
 blocks of rows of all the variables. A piece can reach the target only by passing through the block of a variable
@@ -100,8 +99,9 @@ monotone SAT, which we cite.
 \subsection*{Earlier work}
 Hoogeboom and Kosters \cite{HK04} studied the decidability of clearing an initially empty board by sequences drawn
 from a regular language. Their observation that O pieces clearing an empty board must fill fixed pairs of columns is
-the empty-board case of our Lemma~\ref{lem:slots}. Packing $2\times2$ squares into a polygon without row clears is
-NP-hard \cite{AS26}, which Ishibashi, Yoshinaka and Shinohara use for survival \cite{IYS26}. Recent preprints of
+the empty-board case of our Lemma~\ref{lem:slots}. Abrahamsen and Stade proved that packing $2\times2$ squares into a
+polygon is NP-hard \cite{AS26}; the survival reduction of Ishibashi, Yoshinaka and Shinohara \cite{IYS26} is modeled
+on theirs. Recent preprints of
 Pei \cite{Pei26a,Pei26b} treat boards with two or three rows and pieces of several types. A literature search
 completed on 27 December 2026, which included all papers we found citing \cite{MBDHL26} or \cite{IYS26} on the
 complexity of Tetris, found no earlier resolution of clearing with only O pieces. A search cannot be exhaustive.
@@ -239,8 +239,8 @@ rows, called \emph{mates}. Then every lock at $s$ fills a pair of mates.
 \begin{proof}
 Consider the first lock at $s$ in two rows $a<b$ that are not mates. Before it, every lock at $s$ filled a pair of
 mates, so the mates of $a$ and of $b$ still have $s$ empty, and they are alive, since a row with an empty cell is not
-removed. If $a$ were the lower member of its pair, its mate $a+1$ would be alive and lie strictly between $a$ and $b$.
-So $a$ is the upper member, and its mate $a-1$ is the alive row directly below $a$, with $s$ empty; the piece could
+removed. If $a$ were the lower member of its pair, its mate $a+1$ would be alive, so the next alive row above $a$
+would be $a+1$; but that row is $b$, which is not the mate of $a$. So $a$ is the upper member, and its mate $a-1$ is the alive row directly below $a$, with $s$ empty; the piece could
 move down, and it is not a lock.
 \end{proof}
 
@@ -286,13 +286,16 @@ alive.
 \end{lemma}
 
 \begin{proof}
-Here $r$ is local row $1$ and its mate $2$ is alive, and local row $0$ has been removed; its $\slot A$ was filled,
-and by Lemma~\ref{lem:twin} by the same piece as $\slot A$ of row $1$. The piece of the hit passed through the level
-of rows $1$ and $2$: below that level it can only move down, since target row $2$ has only $\slot X$ open in the
-compartment. At this level $\slot A$ of row $1$ is filled, so the piece lies in the columns of $\slot B$ and $\slot X$;
-the walls keep it inside the compartment. Consider the first time the piece is at this level. It arrived by a move
-down from the level of row $2$ and the next alive row $u$ above it, in the same columns. If one of the local rows
-$3,4,5$ were alive, $u$ would be one of them; but these rows have $\slot B$ and $\slot X$ filled, a contradiction.
+Here $r$ is local row $1$, and its mate, local row $2$, is alive. Local row $0$ lies between target row $2$ and $r$,
+so it has been removed; its $\slot A$ was filled, and by Lemma~\ref{lem:twin} by the same piece that filled $\slot A$
+in local row $1$. Moves never go up, so the positions of the piece at any one level form a single stretch of
+sideways moves, entered by a move down. At the level of target row $2$ and local row $1$, the piece is in slot
+$\slot X$ and cannot move sideways, since target row $2$ has only $\slot X$ open in the compartment; so it came down
+from slot $\slot X$ at the level of local rows $1$ and $2$. At that level $\slot A$ of local row $1$ is filled, so the
+stretch that ends at $\slot X$ stays in the columns $8k+2,\dots,8k+5$ of $\slot B$ and $\slot X$, between the filled
+$\slot A$ and the wall. It began with a move down from the level of local row $2$ and the next alive row $u$ above it,
+in these columns. If one of the local rows $3,4,5$ were alive, $u$ would be the lowest of them; but these rows have
+$\slot B$ and $\slot X$ filled, a contradiction.
 \end{proof}
 
 \begin{proposition}\label{prop:sound}
@@ -483,7 +486,7 @@ and is responsible for its content.
 \bibitem{AS26}
 M.~Abrahamsen and J.~Stade,
 \emph{Hardness of packing, covering and partitioning simple polygons with unit squares},
-SIAM J. Comput. \textbf{55} (2026), FOCS24-29--FOCS24-84; arXiv:2404.09835.
+SIAM J. Comput. \textbf{55} (2026); arXiv:2404.09835.
 
 \bibitem{ACDDHLS20}
 S.~Asif, M.~Coulombe, E.~D.~Demaine, M.~L.~Demaine, A.~Hesterberg, J.~Lynch and M.~Singhal,
