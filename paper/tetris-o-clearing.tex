@@ -521,14 +521,15 @@ A small compiler, proved correct with polynomial bounds, turns such expressions 
 converts to Turing machines.
 
 \subsection*{The formal verifier}
-Membership in NP uses longer certificates than the proof of Proposition~\ref{prop:np}. A certificate contains the
-boards before and after each piece and, for each piece and each $k\le W(H+2)$, the set of positions reached after $k$
-rounds of moves. The verifier checks that the first board is the given one, that the last is empty, that every position
-in a set is justified by the previous set, and that each board arises from the previous one by a lock and the removal
-of the full rows. These are conditions with bounded quantifiers and counting, so the same compiler applies. The
-formalization proves that an instance can be cleared, in the sense of Section~\ref{sec:model}, exactly when some
-certificate of polynomially bounded length is accepted; the bits of a certificate are arbitrary. The equivalence with lists of lock positions used in Proposition~\ref{prop:np} is
-proved separately.
+The formal verifier uses longer certificates than the proof of Proposition~\ref{prop:np}.
+A certificate records the initial board and the board after each piece. For each piece it also lists sets
+$R_0,\ldots,R_{W(H+2)}$ of positions. The verifier requires $R_0=\varnothing$. Each position in $R_{k+1}$
+must already belong to $R_k$, be a legal spawn, or follow by one legal move from a position in $R_k$.
+These sets may omit reachable positions. The last set for each piece must contain a legal lock that
+produces the next board after full rows are removed. The verifier also checks that the first board is
+the input board and the last is empty. These checks use bounded quantifiers and counting, so the same
+compiler applies. The formalization proves that the verifier accepts some certificate of polynomial length exactly
+when the instance can be cleared. It proves the characterization by lists of lock positions separately.
 
 \begin{table}[ht]
 \centering
@@ -568,15 +569,20 @@ Proposition~\ref{prop:complete}\\
 The soundness proof follows Sections~\ref{sec:facts} and~\ref{sec:soundness}, with the rows of the board labelled by
 their original index so that removals can be tracked. The completeness proof describes a board during the play by
 which slots of which original rows are filled, and checks each lock of Section~\ref{sec:completeness} as a route of
-drops, slides and descents ending on a supporting row. The final theorem and everything it depends on, including the
-proof of the Cook--Levin theorem, were also checked by Nanoda, a type checker for Lean written independently of
-Lean's own kernel.
+drops, slides and descents ending on a supporting row.
 
 The NP-hardness of eventual clearing, where the input is a board alone, and of clearing under the rules of
 Theorem~\ref{thm:variants} is formalized in the same model of computation. There the spawn rule may depend on the
 width of the board and must contain a valid column for every width $W\ge19$; the boards of the formal reduction have at
 least this width. Corollary~\ref{cor:padding} is formalized as NP-completeness of the problem on the instances whose top $k$
 playfield rows are empty, for every fixed $k$.
+
+\subsection*{Reproducibility}
+The repository pins Lean~4.36.0, Mathlib~4.36.0 and \emph{lean-np-complete}~0.9.0 \cite{Hoshino26}.
+The README gives the build and verification commands. Nanoda~0.4.17, an independent type checker,
+verified all 28,862 declarations in the combined export of the 21 results in \lean{CheckAxioms.lean},
+including the Cook--Levin proof. The export of \lean{oClearing\_NPComplete} alone contains
+28,716 declarations including its dependencies.
 
 \section{Open problems}\label{sec:open}
 
@@ -647,7 +653,7 @@ Inform. Process. Lett. \textbf{89} (2004), 267--272.
 
 \bibitem{Hoshino26}
 T.~Hoshino,
-\emph{lean-np-complete}, version 0.9.0, Lean~4 library (2026),
+\emph{lean-np-complete}, version 0.9.0, Lean~4 library (2026).\newline
 \url{https://github.com/starpos/lean-np-complete}.
 
 \bibitem{IYS26}

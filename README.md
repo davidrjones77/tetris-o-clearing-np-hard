@@ -51,9 +51,10 @@ The proof has these parts.
   opposite variables; one unused extra pair keeps the output well-formed for every formula, including the empty one.
 * **The reduction in polynomial time.** `OClearing.threeSAT_to_oClearing`, a `PolyTimeReduction` from 3-SAT to
   O-clearing.
-* **Membership in NP.** `OClearing.oClearing_inNP`. The certificate contains the boards after each piece and, for each
-  piece, the positions reached after each round of moves. It is longer than the list of lock positions in the paper's
-  short proof, and it can be checked by local conditions only.
+* **Membership in NP.** `OClearing.oClearing_inNP`. The certificate records the initial board, the board after
+  each piece, and a set of positions for each round of each piece's movement. These sets may omit reachable
+  positions. The verifier checks that every listed position is justified and that the final set for each
+  piece contains a legal lock producing the next board.
 
 The development also proves the following.
 
@@ -98,9 +99,12 @@ The converse uses two explicit schedules, one for each truth value. They clear t
 blocks from the bottom up. After the caps are filled at every clause, one last square clears
 the upper cap and the anchor.
 
-## Building
+## Reproducing the proof
 
-Lean v4.36.0 with Mathlib v4.36.0 and lean-np-complete v0.9.0 (all pinned in `lake-manifest.json`):
+The verified build used Lean 4.36.0, Mathlib 4.36.0 and lean-np-complete 0.9.0.
+`lean-toolchain` pins Lean. `lake-manifest.json` pins the dependencies, including
+[lean-np-complete at `72a959c`](https://github.com/starpos/lean-np-complete/tree/72a959ca6179763ede06f869588fc400b659fc32).
+From the repository root, run the following commands.
 
 ```
 lake exe cache get
@@ -122,8 +126,10 @@ lake env leanexport OClearing OClearingNP -- $(awk '/^#print axioms /{print $3}'
   lake env nanoda_bin CheckNanoda.json
 ```
 
-Nanoda accepts the final theorem and all it depends on, including the proof of the Cook–Levin theorem: 28,862
-declarations.
+The clean Lean build completed without warnings. Nanoda 0.4.17 independently checked all **28,862
+declarations** in the combined export of the 21 results listed in `CheckAxioms.lean`, including the
+Cook–Levin proof, with no errors. Exporting `OClearing.oClearing_NPComplete` alone gives **28,716
+declarations** including its dependencies.
 
 To rebuild the paper, run `latexmk -pdf tetris-o-clearing.tex` in `paper/`.
 
