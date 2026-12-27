@@ -556,6 +556,7 @@ Proposition~\ref{prop:complete}\\
 \lean{translate\_sat}, \lean{reduce\_correct} & From 3-SAT to monotone SAT and to O-clearing\\
 \lean{threeSAT\_to\_oClearing}, \lean{oClearing\_NPHard} & Polynomial-time reduction, NP-hardness\\
 \lean{clearable\_iff\_tab}, \lean{oClearing\_inNP} & The verifier's certificates, membership in NP\\
+\lean{eventual\_NPHard}, \lean{variant\_NPHard}, \lean{variant\_eventual\_NPHard} & NP-hardness of eventual clearing and under the rules of Theorem~\ref{thm:variants}\\
 \lean{oClearing\_NPComplete}, \lean{oClearing\_language\_NPComplete} & The theorem of the introduction\\
 \bottomrule
 \end{tabular}
@@ -570,9 +571,10 @@ drops, slides and descents ending on a supporting row. The final theorem and eve
 proof of the Cook--Levin theorem, were also checked by Nanoda, a type checker for Lean written independently of
 Lean's own kernel.
 
-Two statements of this paper are not formalized as stated. For eventual clearing and the rules of
-Theorem~\ref{thm:variants}, the formalization contains the equivalences with satisfiability but not a separate
-NP-hardness statement. Corollary~\ref{cor:padding} is proved on paper only.
+The NP-hardness of eventual clearing, where the input is a board alone, and of clearing under the rules of
+Theorem~\ref{thm:variants} is formalized in the same model of computation. There the spawn rule may depend on the
+width of the board and must contain a valid column for every width $W\ge19$; the boards of the formal reduction have at
+least this width. Corollary~\ref{cor:padding} is proved on paper only.
 
 \section{Open problems}\label{sec:open}
 

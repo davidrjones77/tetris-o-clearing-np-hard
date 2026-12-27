@@ -6,5 +6,6 @@ import OClearingNP.Instance
 import OClearingNP.Verifier
 import OClearingNP.Source
 import OClearingNP.Reduction
+import OClearingNP.Variants
 import OClearingNP.Main
 import OClearingNP.Examples

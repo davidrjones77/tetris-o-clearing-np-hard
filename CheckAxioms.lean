@@ -26,3 +26,8 @@ import OClearingNP
 #print axioms OClearing.oClearing_inNP
 #print axioms OClearing.oClearing_NPComplete
 #print axioms OClearing.oClearing_language_NPComplete
+
+-- NP-hardness of eventual clearing and of the rule variants
+#print axioms OClearing.eventual_NPHard
+#print axioms OClearing.variant_NPHard
+#print axioms OClearing.variant_eventual_NPHard

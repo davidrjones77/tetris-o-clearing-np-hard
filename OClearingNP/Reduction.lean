@@ -208,12 +208,12 @@ noncomputable def oCells (s : Bits) : ℕ :=
 /-- The piece count of the output. -/
 noncomputable def oN (s : Bits) : ℕ := oCells s / 4
 
-/-- The length of the output. -/
-noncomputable def oLen (s : Bits) : ℕ := oW s + oH s + 3 + oH s * oW s + oN s
+/-- The length of the output with piece count `N`. -/
+noncomputable def oLen (s : Bits) (N : ℕ) : ℕ := oW s + oH s + 3 + oH s * oW s + N
 
-/-- The ones of the output. -/
-def oBit (s : Bits) (i : ℕ) : Prop :=
-  i = oW s ∨ i = oW s + 1 + oH s ∨ i = oW s + oH s + 2 + oH s * oW s + oN s ∨
+/-- The ones of the output with piece count `N`. -/
+def oBit (s : Bits) (N i : ℕ) : Prop :=
+  i = oW s ∨ i = oW s + 1 + oH s ∨ i = oW s + oH s + 2 + oH s * oW s + N ∨
     ∃ r < oH s, ∃ c < oW s, i = oW s + oH s + 2 + (r * oW s + c) ∧ ¬ oOpen s r c
 
 section Output
@@ -257,9 +257,10 @@ theorem oN_encode : oN f.encode = (reduce f).count := by
     have := (translate f.1).openRow_lt h
     exact ⟨by unfold MCNF.width; omega, h⟩
 
-theorem oLen_encode : oLen f.encode = (reduce f).encode.length := by
+theorem oLen_encode {I : Instance} (hI : I.board = (reduce f).board) :
+    oLen f.encode I.count = I.encode.length := by
   unfold oLen
-  rw [oW_encode, oH_encode, oN_encode, Instance.encode_length]
+  rw [oW_encode, oH_encode, Instance.encode_length, hI]
 
 theorem filled_iff {r c : ℕ} (hr : r < (reduce f).board.H) (hc : c < (reduce f).board.W) :
     (reduce f).board.filled c r ↔ ¬ oOpen f.encode r c := by
@@ -272,11 +273,11 @@ theorem filled_iff {r c : ℕ} (hr : r < (reduce f).board.H) (hc : c < (reduce f
   rw [List.getD_eq_getElem _ _ (by simpa using hr')]
   simp [hc']
 
-theorem oBit_encode (i : ℕ) :
-    oBit f.encode i ↔ (reduce f).encode.getD i false = true := by
-  rw [Instance.encode_getD]
+theorem oBit_encode {I : Instance} (hI : I.board = (reduce f).board) (i : ℕ) :
+    oBit f.encode I.count i ↔ I.encode.getD i false = true := by
+  rw [Instance.encode_getD, hI]
   unfold oBit
-  rw [oW_encode, oH_encode, oN_encode]
+  rw [oW_encode, oH_encode]
   refine or_congr Iff.rfl (or_congr Iff.rfl (or_congr Iff.rfl ?_))
   constructor
   · rintro ⟨r, hr, c, hc, h1, h2⟩
@@ -353,17 +354,18 @@ theorem PT.oCells {g : α → List Bool} (hg : Mor g) : PT fun a => oCells (g a)
 theorem PT.oN {g : α → List Bool} (hg : Mor g) : PT fun a => oN (g a) :=
   (PT.oCells hg).div (PT.const 4)
 
-theorem PT.oLen {g : α → List Bool} (hg : Mor g) : PT fun a => oLen (g a) :=
-  ((((PT.oW hg).add (PT.oH hg)).add (PT.const 3)).add ((PT.oH hg).mul (PT.oW hg))).add (PT.oN hg)
+theorem PT.oLen {g : α → List Bool} (hg : Mor g) {N : α → ℕ} (hN : PT N) :
+    PT fun a => oLen (g a) (N a) :=
+  ((((PT.oW hg).add (PT.oH hg)).add (PT.const 3)).add ((PT.oH hg).mul (PT.oW hg))).add hN
 
-theorem PB.oBit {g : α → List Bool} (hg : Mor g) {i : α → ℕ} (hi : PT i) :
-    PB fun a => oBit (g a) (i a) := by
+theorem PB.oBit {g : α → List Bool} (hg : Mor g) {N i : α → ℕ} (hN : PT N) (hi : PT i) :
+    PB fun a => oBit (g a) (N a) (i a) := by
   have key : ∀ (W H N : α → ℕ) (O : α → ℕ → ℕ → Prop), PT W → PT H → PT N →
       PB (fun x : (α × ℕ) × ℕ => O x.1.1 x.1.2 x.2) →
       PB fun a => i a = W a ∨ i a = W a + 1 + H a ∨ i a = W a + H a + 2 + H a * W a + N a ∨
         ∃ r < H a, ∃ c < W a, i a = W a + H a + 2 + (r * W a + c) ∧ ¬ O a r c := by
     intro W H N O hW hH hN hO; pt
-  exact key _ _ _ (fun a => OClearing.oOpen (g a)) (PT.oW hg) (PT.oH hg) (PT.oN hg)
+  exact key _ _ _ (fun a => OClearing.oOpen (g a)) (PT.oW hg) (PT.oH hg) hN
     (PB.oOpen (hg.comp (Mor.fst (Mor.fst Mor.id))) (PT.fst_snd (Mor.fst Mor.id))
       (PT.fst_snd Mor.id))
 
@@ -383,22 +385,33 @@ theorem encode_ends (I : Instance) : ∃ xs, I.encode = xs ++ [true] := by
   exact ⟨encodeNat I.board.W ++ (encodeNat I.board.H ++
     (I.board.rows.flatMap (rowBits I.board.W) ++ xs)), by simp [Instance.encode, h]⟩
 
+/-- A polynomial-time Turing machine writes the board of `reduce f` with any definable piece
+count `N`, for any typing `F` of the output with that encoding. -/
+theorem board_computable {β : Type} {eb : β → Bits} {F : ValidThreeCNF → β} {N : Bits → ℕ}
+    (hN : PT N) (I : ValidThreeCNF → Instance) (hI : ∀ f, (I f).board = (reduce f).board)
+    (hc : ∀ f, N f.encode = (I f).count) (hF : ∀ f, eb (F f) = (I f).encode) :
+    Nonempty (TM0ComputableInPolyTime ValidThreeCNF.encode eb F) := by
+  obtain ⟨tl, htl⟩ := PT.oLen (α := Bits) Mor.id hN
+  obtain ⟨tb, htb⟩ := PB.oBit (α := Bits × ℕ) (Mor.fst Mor.id) (hN.comp (Mor.fst Mor.id))
+    (PT.fst_snd Mor.id)
+  refine transducer tl tb (fun f => ?_) (fun f i _ => ?_) (fun f => ?_) (fun f => ?_)
+  · rw [hF, ← oLen_encode f (hI f), ← hc]; exact htl f.encode
+  · have h := htb (f.encode, i)
+    have hb := oBit_encode f (hI f) i
+    rw [← hc] at hb
+    rw [hF]
+    by_cases ho : oBit f.encode (N f.encode) i
+    · rw [ite_eq_left (hb.1 ho)]; exact h.1 ho
+    · rw [ite_eq_right (mt hb.2 ho)]; exact h.2 ho
+  · rw [hF]; exact encode_ends _
+  · rw [hF, Instance.encode_length]; omega
+
 /-- **The reduction is computed by a polynomial-time Turing machine**, for any typing of the
 output whose encoding is the string `(reduce f).encode`. -/
 theorem reduce_computable {β : Type} {eb : β → Bits} {F : ValidThreeCNF → β}
     (hF : ∀ f, eb (F f) = (reduce f).encode) :
-    Nonempty (TM0ComputableInPolyTime ValidThreeCNF.encode eb F) := by
-  obtain ⟨tl, htl⟩ := PT.oLen (α := Bits) Mor.id
-  obtain ⟨tb, htb⟩ := PB.oBit (α := Bits × ℕ) (Mor.fst Mor.id) (PT.fst_snd Mor.id)
-  refine transducer tl tb (fun f => ?_) (fun f i _ => ?_) (fun f => ?_) (fun f => ?_)
-  · rw [hF, ← oLen_encode]; exact htl f.encode
-  · have h := htb (f.encode, i)
-    rw [hF]
-    by_cases hb : oBit f.encode i
-    · rw [ite_eq_left ((oBit_encode f i).1 hb)]; exact h.1 hb
-    · rw [ite_eq_right (mt (oBit_encode f i).2 hb)]; exact h.2 hb
-  · rw [hF]; exact encode_ends _
-  · rw [hF, Instance.encode_length]; omega
+    Nonempty (TM0ComputableInPolyTime ValidThreeCNF.encode eb F) :=
+  board_computable (PT.oN Mor.id) reduce (fun _ => rfl) oN_encode hF
 
 /-- **The polynomial-time many-one reduction from 3-SAT to O-clearing.** -/
 def threeSAT_to_oClearing : PolyTimeReduction ValidThreeCNF.encode Instance.encode

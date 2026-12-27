@@ -69,8 +69,15 @@ The development also proves the following.
   of N lock positions passes `OClearing.checkPlay`. The theorem `OClearing.Board.mem_reachSet`
   shows that the computed reachable set agrees with the movement rules.
 
-For eventual clearing and the rule variants, Lean proves the equivalences with satisfiability; their NP-hardness as
-complexity statements is not stated separately in Lean. The corollary on empty top rows is proved in the paper only.
+The NP-hardness of these other problems is also proved in Lean, in the same model of computation.
+
+* `OClearing.eventual_NPHard`: given a board alone, deciding whether some number of O pieces can empty it is NP-hard.
+* `OClearing.variant_NPHard`, `OClearing.variant_eventual_NPHard`: both questions are NP-hard under every spawn and loss
+  rule as in `reductionV`. The spawn columns may depend on the width of the board, and a valid one must exist for every
+  width from 19 on.
+
+Membership in NP is proved for the stated game with an explicit piece count only. The corollary on empty top rows is
+proved in the paper only.
 
 ## The model
 
@@ -114,7 +121,7 @@ lake env leanexport OClearing OClearingNP -- $(awk '/^#print axioms /{print $3}'
   lake env nanoda_bin CheckNanoda.json
 ```
 
-Nanoda accepts the final theorem and all it depends on, including the proof of the Cook–Levin theorem: 28,794
+Nanoda accepts the final theorem and all it depends on, including the proof of the Cook–Levin theorem: 28,812
 declarations.
 
 To rebuild the paper, run `latexmk -pdf tetris-o-clearing.tex` in `paper/`.
@@ -131,6 +138,7 @@ To rebuild the paper, run `latexmk -pdf tetris-o-clearing.tex` in `paper/`.
 | `OClearing/Slots.lean`, `Funnel.lean`, `Labelled.lean`, `Fresh.lean`, `SlotLemma.lean`, `Order.lean`, `Twin.lean`, `PlayInv.lean`, `BoardFacts.lean`, `Initial.lean`, `Pairs.lean`, `Trace.lean`, `Readers.lean`, `Soundness.lean` | Soundness: column pairs, untouched padding rows, forced pairs of rows, the readers that recover an assignment |
 | `OClearing/Abstract.lean`, `Moves.lean`, `Route.lean`, `Steps.lean`, `CompleteFrame.lean`, `StateF.lean`, `StateBlock.lean`, `ExtRoute.lean`, `BlockSteps.lean`, `Stage.lean`, `Hit.lean`, `Locks.lean`, `FalseLocks.lean`, `Phases.lean`, `Blocks.lean`, `Final.lean` | Completeness: abstract boards, routed locks, the schedule block by block, the caps and the final piece |
 | `OClearingNP/Main.lean` | `oClearing_NPComplete` and `oClearing_language_NPComplete` |
+| `OClearingNP/Variants.lean` | NP-hardness of eventual clearing and of the rule variants |
 | `OClearingNP/Instance.lean` | Instances, their encoding and its inverse |
 | `OClearingNP/Source.lean`, `Reduction.lean` | 3-SAT to monotone SAT, the cells of the board by arithmetic tests, the polynomial-time reduction |
 | `OClearingNP/Tableau.lean`, `Verifier.lean` | Certificates, row clearing on matrices, the polynomial-time verifier |

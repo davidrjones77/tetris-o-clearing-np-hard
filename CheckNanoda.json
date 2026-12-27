@@ -27,7 +27,10 @@
     "OClearing.oClearing_NPHard",
     "OClearing.oClearing_inNP",
     "OClearing.oClearing_NPComplete",
-    "OClearing.oClearing_language_NPComplete"
+    "OClearing.oClearing_language_NPComplete",
+    "OClearing.eventual_NPHard",
+    "OClearing.variant_NPHard",
+    "OClearing.variant_eventual_NPHard"
   ],
   "pp_options": {
     "proofs": false
