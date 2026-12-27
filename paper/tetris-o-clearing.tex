@@ -415,7 +415,7 @@ piece would spawn), the guideline rule that only a lock wholly above the playfie
 Theorems~\ref{thm:reduction} and~\ref{thm:variants}, the size bounds and the certificate characterization of
 Proposition~\ref{prop:np} are formalized in Lean~4 (version 4.37.1) with Mathlib, in the repository
 \url{https://github.com/davidrjones77/tetris-o-clearing-np-hard}. The development contains no unproved statements:
-no \lean{sorry}, no axioms and no hypotheses beyond the well-formedness of the formula. Every main theorem depends only
+no \texttt{sorry}, no axioms and no hypotheses beyond the well-formedness of the formula. Every main theorem depends only
 on the three standard axioms of Lean's logic (propositional extensionality, the axiom of choice and quotient
 soundness). Table~\ref{tab:lean} lists the main statements; all are in the namespace \lean{OClearing}.
 
@@ -429,8 +429,8 @@ Lean name & Content \\
 \lean{Board.Reach}, \lean{Board.Lock}, \lean{Board.place}, \lean{Clearable} & The game (Section~\ref{sec:model})\\
 \lean{MCNF.Sat}, \lean{MCNF.WF}, \lean{MCNF.board}, \lean{MCNF.count} & $\varphi$, $B_\varphi$, $N_\varphi$
 (Section~\ref{sec:construction})\\
-\lean{LBoard.LPlays.first\_lock\_labelled} & Lemma~\ref{lem:fresh}\\
-\lean{pairs\_even}, \lean{LBoard.LPlays.first\_lock\_even} & Lemma~\ref{lem:slots}\\
+\lean{LPlays.first\_lock\_labelled} & Lemma~\ref{lem:fresh}\\
+\lean{pairs\_even}, \lean{LPlays.first\_lock\_even} & Lemma~\ref{lem:slots}\\
 \lean{LBoard.twin} & Lemma~\ref{lem:twin}\\
 \lean{MCNF.cap\_alive} & Lemma~\ref{lem:cap}\\
 \lean{MCNF.reader\_pos}, \lean{MCNF.reader\_neg} & Lemmas~\ref{lem:readpos} and~\ref{lem:readneg}\\
@@ -449,12 +449,12 @@ Proposition~\ref{prop:complete}\\
 The soundness proof follows Sections~\ref{sec:facts} and~\ref{sec:soundness}, with the rows of the board labelled by
 their original index so that removals can be tracked. The completeness proof describes a board during the play by
 which slots of which original rows are filled, and checks each lock of Section~\ref{sec:completeness} as a route of
-drops, slides and descents ending on a supporting row. The checker \lean{checkPlay} computes the reachable positions
-by iterating one round of moves $W(H+2)$ times; \lean{Board.mem\_reachSet} proves that this set equals the set of
-reachable positions, and \lean{clearable\_iff\_check} that a board can be cleared with $N$ pieces exactly when some list
-of $N$ positions inside the playfield passes the checker. That the reduction and the checker run in polynomial time
-is not stated in Lean; it follows by inspection of the definitions, and \lean{MCNF.size\_bounds} bounds the width,
-the height and $N_\varphi$ linearly in the size of $\varphi$. The NP-hardness of monotone SAT is not formalized.
+drops, slides and descents ending on a supporting row. For membership in NP, the checker computes the reachable
+positions by iterating one round of moves $W(H+2)$ times; the formalization proves that this gives exactly the
+reachable positions, and that a board can be cleared with $N$ pieces exactly when some list of $N$ positions inside
+the playfield passes the checker. That the reduction and the checker run in polynomial time is not stated in Lean; it
+follows by inspection of the definitions, and the size bounds give the width, the height and $N_\varphi$ linearly in
+the size of $\varphi$. The NP-hardness of monotone SAT is not formalized.
 
 \section{Open problems}\label{sec:open}
 

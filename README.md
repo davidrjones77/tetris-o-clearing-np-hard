@@ -75,7 +75,7 @@ The build has no warnings.
 | `OClearing/Slots.lean`, `Funnel.lean`, `Labelled.lean`, `Fresh.lean`, `SlotLemma.lean`, `Order.lean`, `Twin.lean`, `PlayInv.lean`, `BoardFacts.lean`, `Initial.lean`, `Pairs.lean`, `Trace.lean`, `Readers.lean`, `Soundness.lean` | Soundness: column pairs, untouched padding rows, forced pairs of rows, the readers that recover an assignment |
 | `OClearing/Abstract.lean`, `Moves.lean`, `Route.lean`, `Steps.lean`, `CompleteFrame.lean`, `StateF.lean`, `StateBlock.lean`, `ExtRoute.lean`, `BlockSteps.lean`, `Stage.lean`, `Hit.lean`, `Locks.lean`, `FalseLocks.lean`, `Phases.lean`, `Blocks.lean`, `Final.lean` | Completeness: abstract boards, routed locks, the schedule block by block, the caps and the final piece |
 | `CheckAxioms.lean` | Prints the axioms of the main theorems |
-| `paper/tetris-o-clearing.tex`, `paper/tetris-o-clearing.pdf` | The article, with Lean names for each step |
+| `paper/tetris-o-clearing.tex`, `paper/tetris-o-clearing.pdf` | The article |
 
 ## Relation to earlier work
 
