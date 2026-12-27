@@ -2,8 +2,6 @@
 
 David R. Jones · December 2026
 
-> **Manuscript in preparation**
-
 [Tetris clearing with only O pieces is NP-complete](paper/tetris-o-clearing.pdf) (PDF, 10 pages; [LaTeX source](paper/tetris-o-clearing.tex)).
 
 ## Main result
