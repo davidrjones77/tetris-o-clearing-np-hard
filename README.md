@@ -100,7 +100,7 @@ lake build
 lake env lean CheckAxioms.lean
 ```
 
-The first build compiles lean-np-complete, about 700 files, which takes some 15 minutes on two cores. To check the
+The first build compiles lean-np-complete, about 400 files, which takes some 15 minutes on two cores. To check the
 Tetris mathematics alone, which needs only Mathlib, run `lake build OClearing`.
 
 `CheckAxioms.lean` prints the axioms of the main theorems; each is `[propext, Classical.choice, Quot.sound]`.
