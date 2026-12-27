@@ -48,7 +48,7 @@ theorem board_NPHard {L : RectBoard → Prop} (h : ∀ f : ValidThreeCNF,
   NPHard.of_threeSAT
     { map := reduceBoard
       computable := board_computable (PT.const 0) (fun f => (reduceBoard f).toInstance)
-        (fun _ => rfl) (fun _ => rfl) fun _ => rfl
+        (fun f => Pads.zero f rfl) (fun _ => rfl) fun _ => rfl
       correct := h }
 
 /-- **Eventual clearing is NP-hard**: given a board, can some number of O pieces empty it? -/

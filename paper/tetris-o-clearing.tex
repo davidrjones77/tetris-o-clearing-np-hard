@@ -557,6 +557,7 @@ Proposition~\ref{prop:complete}\\
 \lean{threeSAT\_to\_oClearing}, \lean{oClearing\_NPHard} & Polynomial-time reduction, NP-hardness\\
 \lean{clearable\_iff\_tab}, \lean{oClearing\_inNP} & The verifier's certificates, membership in NP\\
 \lean{eventual\_NPHard}, \lean{variant\_NPHard}, \lean{variant\_eventual\_NPHard} & NP-hardness of eventual clearing and under the rules of Theorem~\ref{thm:variants}\\
+\lean{MCNF.clearable\_raise\_iff}, \lean{topFree\_NPComplete} & Corollary~\ref{cor:padding}\\
 \lean{oClearing\_NPComplete}, \lean{oClearing\_language\_NPComplete} & The theorem of the introduction\\
 \bottomrule
 \end{tabular}
@@ -574,7 +575,8 @@ Lean's own kernel.
 The NP-hardness of eventual clearing, where the input is a board alone, and of clearing under the rules of
 Theorem~\ref{thm:variants} is formalized in the same model of computation. There the spawn rule may depend on the
 width of the board and must contain a valid column for every width $W\ge19$; the boards of the formal reduction have at
-least this width. Corollary~\ref{cor:padding} is proved on paper only.
+least this width. Corollary~\ref{cor:padding} is formalized as NP-completeness of the problem on the instances whose top $k$
+playfield rows are empty, for every fixed $k$.
 
 \section{Open problems}\label{sec:open}
 

@@ -208,13 +208,15 @@ noncomputable def oCells (s : Bits) : ℕ :=
 /-- The piece count of the output. -/
 noncomputable def oN (s : Bits) : ℕ := oCells s / 4
 
-/-- The length of the output with piece count `N`. -/
-noncomputable def oLen (s : Bits) (N : ℕ) : ℕ := oW s + oH s + 3 + oH s * oW s + N
+/-- The length of the output with `k` extra empty rows and piece count `N`. -/
+noncomputable def oLen (s : Bits) (k N : ℕ) : ℕ :=
+  oW s + (oH s + k) + 3 + (oH s + k) * oW s + N
 
-/-- The ones of the output with piece count `N`. -/
-def oBit (s : Bits) (N i : ℕ) : Prop :=
-  i = oW s ∨ i = oW s + 1 + oH s ∨ i = oW s + oH s + 2 + oH s * oW s + N ∨
-    ∃ r < oH s, ∃ c < oW s, i = oW s + oH s + 2 + (r * oW s + c) ∧ ¬ oOpen s r c
+/-- The ones of the output with `k` extra empty rows and piece count `N`. -/
+def oBit (s : Bits) (k N i : ℕ) : Prop :=
+  i = oW s ∨ i = oW s + 1 + (oH s + k) ∨ i = oW s + (oH s + k) + 2 + (oH s + k) * oW s + N ∨
+    ∃ r < oH s + k, ∃ c < oW s, i = oW s + (oH s + k) + 2 + (r * oW s + c) ∧
+      ¬ (oH s ≤ r ∨ oOpen s r c)
 
 section Output
 
@@ -257,10 +259,19 @@ theorem oN_encode : oN f.encode = (reduce f).count := by
     have := (translate f.1).openRow_lt h
     exact ⟨by unfold MCNF.width; omega, h⟩
 
-theorem oLen_encode {I : Instance} (hI : I.board = (reduce f).board) :
-    oLen f.encode I.count = I.encode.length := by
+/-- `I` has the board of `reduce f` with `k` empty rows added at the top. -/
+structure Pads (k : ℕ) (I : Instance) : Prop where
+  W_eq : I.board.W = (reduce f).board.W
+  H_eq : I.board.H = (reduce f).board.H + k
+  cell : ∀ r c, I.board.filled c r ↔ (reduce f).board.filled c r
+
+theorem Pads.zero {I : Instance} (hI : I.board = (reduce f).board) : Pads f 0 I :=
+  ⟨by rw [hI], by rw [hI]; rfl, fun _ _ => by rw [hI]⟩
+
+theorem oLen_encode {k : ℕ} {I : Instance} (hI : Pads f k I) :
+    oLen f.encode k I.count = I.encode.length := by
   unfold oLen
-  rw [oW_encode, oH_encode, Instance.encode_length, hI]
+  rw [oW_encode, oH_encode, Instance.encode_length, hI.W_eq, hI.H_eq]
 
 theorem filled_iff {r c : ℕ} (hr : r < (reduce f).board.H) (hc : c < (reduce f).board.W) :
     (reduce f).board.filled c r ↔ ¬ oOpen f.encode r c := by
@@ -273,17 +284,26 @@ theorem filled_iff {r c : ℕ} (hr : r < (reduce f).board.H) (hc : c < (reduce f
   rw [List.getD_eq_getElem _ _ (by simpa using hr')]
   simp [hc']
 
-theorem oBit_encode {I : Instance} (hI : I.board = (reduce f).board) (i : ℕ) :
-    oBit f.encode I.count i ↔ I.encode.getD i false = true := by
-  rw [Instance.encode_getD, hI]
+theorem oBit_encode {k : ℕ} {I : Instance} (hI : Pads f k I) (i : ℕ) :
+    oBit f.encode k I.count i ↔ I.encode.getD i false = true := by
+  rw [Instance.encode_getD, hI.W_eq, hI.H_eq]
   unfold oBit
   rw [oW_encode, oH_encode]
+  have key : ∀ r c, c < (reduce f).board.W →
+      (¬ ((reduce f).board.H ≤ r ∨ oOpen f.encode r c) ↔ I.board.filled c r) := by
+    intro r c hc
+    rw [hI.cell]
+    by_cases hr : r < (reduce f).board.H
+    · rw [filled_iff f hr hc]
+      exact not_congr (or_iff_right (by omega))
+    · refine iff_of_false (fun h => h (Or.inl (by omega))) fun h => hr ?_
+      exact ((reduce f).rep.ranged r c (((reduce f).rep.cell r c).1 h)).1
   refine or_congr Iff.rfl (or_congr Iff.rfl (or_congr Iff.rfl ?_))
   constructor
   · rintro ⟨r, hr, c, hc, h1, h2⟩
-    exact ⟨r, hr, c, hc, h1, (filled_iff f hr hc).2 h2⟩
+    exact ⟨r, hr, c, hc, h1, (key r c hc).1 h2⟩
   · rintro ⟨r, hr, c, hc, h1, h2⟩
-    exact ⟨r, hr, c, hc, h1, (filled_iff f hr hc).1 h2⟩
+    exact ⟨r, hr, c, hc, h1, (key r c hc).2 h2⟩
 
 end Output
 
@@ -354,18 +374,21 @@ theorem PT.oCells {g : α → List Bool} (hg : Mor g) : PT fun a => oCells (g a)
 theorem PT.oN {g : α → List Bool} (hg : Mor g) : PT fun a => oN (g a) :=
   (PT.oCells hg).div (PT.const 4)
 
-theorem PT.oLen {g : α → List Bool} (hg : Mor g) {N : α → ℕ} (hN : PT N) :
-    PT fun a => oLen (g a) (N a) :=
-  ((((PT.oW hg).add (PT.oH hg)).add (PT.const 3)).add ((PT.oH hg).mul (PT.oW hg))).add hN
+theorem PT.oLen {g : α → List Bool} (hg : Mor g) (k : ℕ) {N : α → ℕ} (hN : PT N) :
+    PT fun a => oLen (g a) k (N a) := by
+  have hW := PT.oW hg
+  have hH := (PT.oH hg).add (PT.const k)
+  exact (((hW.add hH).add (PT.const 3)).add (hH.mul hW)).add hN
 
-theorem PB.oBit {g : α → List Bool} (hg : Mor g) {N i : α → ℕ} (hN : PT N) (hi : PT i) :
-    PB fun a => oBit (g a) (N a) (i a) := by
-  have key : ∀ (W H N : α → ℕ) (O : α → ℕ → ℕ → Prop), PT W → PT H → PT N →
+theorem PB.oBit {g : α → List Bool} (hg : Mor g) (k : ℕ) {N i : α → ℕ} (hN : PT N) (hi : PT i) :
+    PB fun a => oBit (g a) k (N a) (i a) := by
+  have key : ∀ (W H0 H N : α → ℕ) (O : α → ℕ → ℕ → Prop), PT W → PT H0 → PT H → PT N →
       PB (fun x : (α × ℕ) × ℕ => O x.1.1 x.1.2 x.2) →
       PB fun a => i a = W a ∨ i a = W a + 1 + H a ∨ i a = W a + H a + 2 + H a * W a + N a ∨
-        ∃ r < H a, ∃ c < W a, i a = W a + H a + 2 + (r * W a + c) ∧ ¬ O a r c := by
-    intro W H N O hW hH hN hO; pt
-  exact key _ _ _ (fun a => OClearing.oOpen (g a)) (PT.oW hg) (PT.oH hg) hN
+        ∃ r < H a, ∃ c < W a, i a = W a + H a + 2 + (r * W a + c) ∧ ¬ (H0 a ≤ r ∨ O a r c) := by
+    intro W H0 H N O hW hH0 hH hN hO; pt
+  exact key _ _ (fun a => OClearing.oH (g a) + k) _ (fun a => OClearing.oOpen (g a)) (PT.oW hg)
+    (PT.oH hg) ((PT.oH hg).add (PT.const k)) hN
     (PB.oOpen (hg.comp (Mor.fst (Mor.fst Mor.id))) (PT.fst_snd (Mor.fst Mor.id))
       (PT.fst_snd Mor.id))
 
@@ -385,14 +408,14 @@ theorem encode_ends (I : Instance) : ∃ xs, I.encode = xs ++ [true] := by
   exact ⟨encodeNat I.board.W ++ (encodeNat I.board.H ++
     (I.board.rows.flatMap (rowBits I.board.W) ++ xs)), by simp [Instance.encode, h]⟩
 
-/-- A polynomial-time Turing machine writes the board of `reduce f` with any definable piece
-count `N`, for any typing `F` of the output with that encoding. -/
+/-- A polynomial-time Turing machine writes the board of `reduce f`, with a fixed number `k` of
+extra empty rows at the top and any definable piece count `N`, for any typing `F` of the output with that encoding. -/
 theorem board_computable {β : Type} {eb : β → Bits} {F : ValidThreeCNF → β} {N : Bits → ℕ}
-    (hN : PT N) (I : ValidThreeCNF → Instance) (hI : ∀ f, (I f).board = (reduce f).board)
+    (hN : PT N) (I : ValidThreeCNF → Instance) {k : ℕ} (hI : ∀ f, Pads f k (I f))
     (hc : ∀ f, N f.encode = (I f).count) (hF : ∀ f, eb (F f) = (I f).encode) :
     Nonempty (TM0ComputableInPolyTime ValidThreeCNF.encode eb F) := by
-  obtain ⟨tl, htl⟩ := PT.oLen (α := Bits) Mor.id hN
-  obtain ⟨tb, htb⟩ := PB.oBit (α := Bits × ℕ) (Mor.fst Mor.id) (hN.comp (Mor.fst Mor.id))
+  obtain ⟨tl, htl⟩ := PT.oLen (α := Bits) Mor.id k hN
+  obtain ⟨tb, htb⟩ := PB.oBit (α := Bits × ℕ) (Mor.fst Mor.id) k (hN.comp (Mor.fst Mor.id))
     (PT.fst_snd Mor.id)
   refine transducer tl tb (fun f => ?_) (fun f i _ => ?_) (fun f => ?_) (fun f => ?_)
   · rw [hF, ← oLen_encode f (hI f), ← hc]; exact htl f.encode
@@ -400,7 +423,7 @@ theorem board_computable {β : Type} {eb : β → Bits} {F : ValidThreeCNF → �
     have hb := oBit_encode f (hI f) i
     rw [← hc] at hb
     rw [hF]
-    by_cases ho : oBit f.encode (N f.encode) i
+    by_cases ho : oBit f.encode k (N f.encode) i
     · rw [ite_eq_left (hb.1 ho)]; exact h.1 ho
     · rw [ite_eq_right (mt hb.2 ho)]; exact h.2 ho
   · rw [hF]; exact encode_ends _
@@ -411,7 +434,7 @@ output whose encoding is the string `(reduce f).encode`. -/
 theorem reduce_computable {β : Type} {eb : β → Bits} {F : ValidThreeCNF → β}
     (hF : ∀ f, eb (F f) = (reduce f).encode) :
     Nonempty (TM0ComputableInPolyTime ValidThreeCNF.encode eb F) :=
-  board_computable (PT.oN Mor.id) reduce (fun _ => rfl) oN_encode hF
+  board_computable (PT.oN Mor.id) reduce (fun f => Pads.zero f rfl) oN_encode hF
 
 /-- **The polynomial-time many-one reduction from 3-SAT to O-clearing.** -/
 def threeSAT_to_oClearing : PolyTimeReduction ValidThreeCNF.encode Instance.encode

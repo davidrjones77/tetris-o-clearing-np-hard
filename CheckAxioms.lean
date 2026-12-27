@@ -31,3 +31,7 @@ import OClearingNP
 #print axioms OClearing.eventual_NPHard
 #print axioms OClearing.variant_NPHard
 #print axioms OClearing.variant_eventual_NPHard
+
+-- Boards whose top rows are empty
+#print axioms OClearing.MCNF.clearable_raise_iff
+#print axioms OClearing.topFree_NPComplete

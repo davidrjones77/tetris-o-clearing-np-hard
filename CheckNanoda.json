@@ -30,7 +30,9 @@
     "OClearing.oClearing_language_NPComplete",
     "OClearing.eventual_NPHard",
     "OClearing.variant_NPHard",
-    "OClearing.variant_eventual_NPHard"
+    "OClearing.variant_eventual_NPHard",
+    "OClearing.MCNF.clearable_raise_iff",
+    "OClearing.topFree_NPComplete"
   ],
   "pp_options": {
     "proofs": false
