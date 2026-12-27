@@ -4,15 +4,16 @@ import OClearing.Variants
 # Size of the reduction and an explicit certificate checker
 
 * `MCNF.size_bounds`: the board has width `8m+3`, height `8n+5`, every row inside the width, and the
-  number of pieces is at most `width * height / 4`; all linear in the size of the formula.
+  number of pieces is bounded by `width * height`. The dimensions are linear in
+  `MCNF.size`, so the area and piece count are at most quadratic.
 * `Board.reachSet`: the reachable positions, computed by iterating one round of moves
   `W * (H+2)` times over the `W * (H+2)` positions of the grid. `Board.mem_reachSet` proves it equals
   `Reach`, so locks are decidable by computation.
 * `checkPlay`: a computable verifier. `clearable_iff_check`: `Clearable B N` holds iff some list of
   `N` lock positions, each inside the grid, passes `checkPlay`. The certificate has `N` positions of
-  size `O(log (W H))`, and `checkPlay` makes `N` reachability computations of `O((W H)^2)` cell steps
-  each, so O-clearing is in NP. (The running-time count is by inspection of the definitions, not a
-  Lean theorem.)
+  size `O(log (W H + 2))`. On explicit boards and piece sequences the checker runs in
+  polynomial time. Each round scans the grid using polynomial-size finite sets.
+  This cost analysis is outside Lean.
 -/
 
 namespace OClearing
@@ -196,7 +197,7 @@ variable (φ : MCNF)
 /-- Size of the formula: number of variables, of clauses, and of literal occurrences (unary). -/
 def size : ℕ := φ.n + φ.clauses.length + (φ.clauses.map fun C => C.vars.length).sum
 
-/-- **The reduction is linear-size.** -/
+/-- **Linear bounds on each dimension and an area bound on the piece count.** -/
 theorem size_bounds :
     φ.board.W = 8 * φ.clauses.length + 3 ∧ φ.board.H = 8 * φ.n + 5 ∧
     φ.board.rows.length = φ.board.H ∧ (∀ s ∈ φ.board.rows, s ⊆ Finset.range φ.board.W) ∧

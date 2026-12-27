@@ -26,7 +26,7 @@ theorem rel_Z {a b : ℕ} (hR : φ.Rel φ.colZ a b) (_h0 : 0 = a ∨ 0 = b) (hab
     a = 0 ∧ b = 4 + 8 * φ.n := by
   unfold Rel at hR; simp only [ite_true] at hR; omega
 
-/-- The upper cap survives as long as the upper target row does. -/
+/-- The upper cap survives as long as the lower target row (label 1) does. -/
 theorem cap_alive (hm : 0 < φ.m) {ps : List (ℕ × ℕ)} (hleg : φ.lboard.Legal ps)
     (hE : (φ.lboard.placeAll ps).toBoard.IsEmpty) {i : ℕ} (_hi : i ≤ ps.length)
     (h1 : (φ.lboard.state ps i).Alive 1) : (φ.lboard.state ps i).Alive (4 + 8 * φ.n) := by

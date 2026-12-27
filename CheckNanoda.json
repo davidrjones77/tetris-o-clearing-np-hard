@@ -1,0 +1,25 @@
+{
+  "use_stdin": true,
+  "num_threads": 2,
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound"
+  ],
+  "unpermitted_axiom_hard_error": true,
+  "nat_extension": true,
+  "string_extension": true,
+  "print_success_message": true,
+  "pp_to_stdout": true,
+  "pp_declars": [
+    "OClearing.reduction",
+    "OClearing.reduction_eventual",
+    "OClearing.reductionV",
+    "OClearing.MCNF.size_bounds",
+    "OClearing.clearable_iff_check",
+    "OClearing.Board.mem_reachSet"
+  ],
+  "pp_options": {
+    "proofs": false
+  }
+}

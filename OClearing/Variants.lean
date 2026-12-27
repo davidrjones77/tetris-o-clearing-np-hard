@@ -4,9 +4,9 @@ import OClearing.Main
 # Variants of the rules
 
 The theorem holds unchanged for
-* a fixed spawn column (or any set of allowed spawn columns),
-* any loss rule at least as permissive as ours (for instance MIT's "lock above a certain height",
-  a lock-out only when the piece is entirely above the playfield, or no height limit at all),
+* a fixed spawn column (or any set containing a valid spawn column),
+* any lock predicate accepting all in-playfield positions. This includes permitting locks
+  in the two spawn rows. The movement region and the spawn height stay fixed,
 * clearing after *some* number of pieces instead of exactly `count`.
 
 The reason is that on the reduction's boards (odd width) a cell placed in a row that started
@@ -184,7 +184,7 @@ variable (φ : MCNF)
 
 theorem board_length : φ.board.rows.length ≤ φ.board.H := by simp [board]
 
-/-- **Model robustness.** For any set of allowed spawn columns containing a column inside the
+/-- **Model robustness.** For any set of allowed spawn columns containing a valid starting column on the
 board, and any loss rule that allows at least the locks inside the playfield, clearing the
 reduction's board with `N` pieces is the same question as under our rules. -/
 theorem clearableV_iff {S : ℕ → Prop} {ok : Board → ℕ × ℕ → Prop}
@@ -203,7 +203,7 @@ end MCNF
 theorem reduction_eventual (φ : MCNF) (hφ : φ.WF) : φ.Sat ↔ ∃ N, Clearable φ.board N :=
   ⟨fun h => ⟨_, complete φ hφ h⟩, fun ⟨_, h⟩ => φ.sound_of_clearable h⟩
 
-/-- **The reduction under variant rules**: any spawn rule allowing some column of the board,
+/-- **The reduction under variant rules**: any spawn rule allowing a valid starting column,
 any loss rule at least as permissive as ours, exactly `count` pieces or any number. -/
 theorem reductionV (φ : MCNF) (hφ : φ.WF) {S : ℕ → Prop} {ok : Board → ℕ × ℕ → Prop}
     (hok : ∀ (B : Board) (p : ℕ × ℕ), p.2 + 1 < B.H → ok B p) {x0 : ℕ} (hS : S x0)
@@ -213,8 +213,8 @@ theorem reductionV (φ : MCNF) (hφ : φ.WF) {S : ℕ → Prop} {ok : Board → 
   simp only [φ.clearableV_iff hok hS hx0]
   exact reduction_eventual φ hφ
 
-/-- Example: one fixed spawn column and no height limit at all on locks (the most permissive
-loss rule), with clearing after any number of pieces. -/
+/-- Example: one fixed spawn column and no additional lock restriction within the
+movement region, with clearing after any number of pieces. -/
 example (φ : MCNF) (hφ : φ.WF) :
     φ.Sat ↔ ∃ N, ClearableV (· = 0) (fun _ _ => True) φ.board N :=
   (reductionV φ hφ (S := (· = 0)) (fun _ _ _ => trivial) (x0 := 0) rfl (by unfold MCNF.width; omega)).2

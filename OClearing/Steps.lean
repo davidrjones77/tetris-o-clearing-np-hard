@@ -1,4 +1,5 @@
 import OClearing.Route
+import Mathlib.Algebra.Group.Action.Defs
 
 /-!
 # Composing schedule segments

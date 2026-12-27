@@ -1,12 +1,12 @@
 \documentclass[11pt]{amsart}
-\usepackage[margin=1.15in]{geometry}
+\usepackage[margin=1.1in]{geometry}
 \usepackage{amssymb,mathtools}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
-\usepackage{microtype}
+\usepackage[expansion=false]{microtype}
 \usepackage{booktabs}
 \usepackage{array}
-\usepackage[hidelinks]{hyperref}
+\usepackage[hidelinks,pdfusetitle]{hyperref}
 
 \newtheorem{theorem}{Theorem}[section]
 \newtheorem{lemma}[theorem]{Lemma}
@@ -33,16 +33,17 @@
 \begin{document}
 
 \begin{abstract}
-In Tetris clearing, the player is given an initial board and a sequence of pieces and asks whether every piece can
-be placed so that the board ends empty. The MIT Hardness Group proved this problem NP-hard when every piece has the
-same type, for each tetromino type except the $2\times2$ square, the O piece, and named the complexity of clearing
-with only O pieces as one of the main open problems for single tetromino types. We prove that Tetris clearing is
-NP-complete when every piece is an O piece. The reduction is from monotone SAT. Each clause has a compartment ending
-in a target at the bottom of the board, and a piece can reach the target only through the rows of a variable that
-satisfies the clause, after those rows have been cleared in an order that records the variable's value. The result
-holds for clearing with exactly the given number of pieces and for clearing after some number of pieces, with a fixed
-or free spawn column, and under any loss rule at least as permissive as the standard one. The reduction, its
-correctness and the membership in NP of the clearing problem have been formalized in the Lean~4 proof assistant.
+We prove that deciding whether a given sequence of $2\times2$ squares (O pieces)
+can clear a given Tetris board is NP-complete. This resolves the remaining
+single-tetromino clearing question of the MIT Hardness Group. In our reduction
+from monotone SAT, each clause has a target at the bottom of the board.
+The order in which two rows of a variable disappear determines which sign
+of that variable can give access to a target. Every clearing play induces
+a satisfying assignment, and each satisfying assignment gives an explicit play.
+The reduction also gives NP-hardness for eventual clearing and for variants
+of the spawn and loss rules. We formalized the reduction, its correctness,
+size bounds and the correctness of a certificate checker in Lean~4.
+The polynomial-time analyses are given on paper.
 \end{abstract}
 
 \maketitle
@@ -50,14 +51,17 @@ correctness and the membership in NP of the clearing problem have been formalize
 \section{Introduction}
 
 In Tetris, pieces fall one at a time into a rectangular board; the player moves each piece left, right and down, and
-rotates it, until it locks, and every row that becomes full is removed. In the offline version introduced by
-Breukelaar, Demaine, Hohenberger, Hoogeboom, Kosters and Liben-Nowell \cite{BDHHKL04}, the initial board and the
-whole sequence of pieces are known in advance. \emph{Tetris clearing} asks whether the player can place all the
-pieces so that the board ends empty; it is NP-complete \cite{BDHHKL04}, also on boards with eight columns or four
-rows \cite{ACDDHLS20}, and NP-hard with pieces of only two types \cite{MDHL24}. The MIT Hardness Group, Brunner,
-Demaine, Hendrickson and Li \cite{MBDHL26} proved it NP-hard when all pieces have the same type, under the Super
-Rotation System, for each of the seven tetrominoes except the O piece, the $2\times 2$ square, which is the one
-tetromino that does not rotate. They named the complexity of clearing and of survival with only O pieces as the main
+rotates it, until it locks, and every row that becomes full is removed. The offline problem gives the player the initial board and the entire
+sequence in advance. The early hardness results of Demaine, Hohenberger
+and Liben-Nowell \cite{DHL03} and of Breukelaar, Hoogeboom and Kosters
+\cite{BHK03} were combined in \cite{BDHHKL04}. \emph{Tetris clearing} asks
+whether the player can place every piece so that the board ends empty.
+It is NP-complete \cite{BDHHKL04}, even with only eight columns or only
+four rows \cite{ACDDHLS20}. Under the Super Rotation System, the MIT
+Hardness Group proved NP-hardness first for any pair of piece types
+\cite{MDHL24} and then for each single tetromino type except the O piece
+\cite{MBDHL26}. This remaining piece is a $2\times2$ square whose shape
+is unchanged by rotation. The group named the complexity of clearing and of survival with only O pieces as the main
 open problems for tetromino types \cite[\S10]{MBDHL26}; for clearing they considered membership in P plausible, and
 noted that row clearing stands in the way of a proof. Ishibashi, Yoshinaka and Shinohara \cite{IYS26} proved that
 survival with only O pieces is NP-complete; clearing was left open.
@@ -69,16 +73,16 @@ Tetris clearing is NP-complete when every piece of the sequence is an O piece.
 The hardness comes from a reduction from monotone SAT (Section~\ref{sec:construction}): for a monotone formula $\varphi$
 with $n$ variables and $m$ clauses we construct a board $B_\varphi$ of width $8m+3$ and height $8n+5$ and a number
 $N_\varphi$ such that $\varphi$ is satisfiable if and only if some placement of $N_\varphi$ O pieces empties
-$B_\varphi$ (Theorem~\ref{thm:reduction}). The statement is robust: it holds for clearing after some number of
-pieces instead of exactly $N_\varphi$, for a fixed spawn column, and for any loss rule at least as permissive as
-ours (Theorem~\ref{thm:variants}). It does not cover the ``hard drops only'' variant, in which a piece cannot move
+$B_\varphi$ (Theorem~\ref{thm:reduction}). The same reduction proves NP-hardness for clearing after some number of
+pieces, for a valid fixed spawn column, and for the more permissive lock
+predicates specified below (Theorem~\ref{thm:variants}). It does not cover the ``hard drops only'' variant, in which a piece cannot move
 sideways once it starts falling; our play slides pieces sideways deep inside the board.
 
 \subsection*{Method}
 All pieces are O pieces and the board has odd width. A row that starts empty can only ever receive pairs of
 horizontally adjacent cells, so it is never full and never cleared; hence a play that empties the board never
-places a cell in such a row, and every piece fills two cells in each of two rows of the original board. The empty
-cells of every row of the board come in \emph{slots}, pairs of columns starting at an even column, and every piece
+places a cell in such a row, and every piece fills two cells in each of two original rows. In our construction, the initially empty
+cells of each playfield row come in \emph{slots}, pairs of columns starting at an even column, and every piece
 fills one slot in each of its two rows (Lemma~\ref{lem:slots}). Inside one slot, a piece rests on the rows below it, which forces the rows in which the slot
 is open to be filled in prescribed pairs (Lemma~\ref{lem:twin}). These two facts make the board rigid enough to read
 off an assignment. Each clause owns a compartment whose target, at the bottom of the board, is covered by the
@@ -97,14 +101,18 @@ the running-time analysis of the reduction and of the checker, which is by inspe
 monotone SAT, which we cite.
 
 \subsection*{Earlier work}
-Hoogeboom and Kosters \cite{HK04} studied the decidability of clearing an initially empty board by sequences drawn
-from a regular language. Their observation that O pieces clearing an empty board must fill fixed pairs of columns is
-the empty-board case of our Lemma~\ref{lem:slots}. Abrahamsen and Stade proved that packing $2\times2$ squares into a
-polygon is NP-hard \cite{AS26}; the survival reduction of Ishibashi, Yoshinaka and Shinohara \cite{IYS26} is modeled
-on theirs. Recent preprints of
-Pei \cite{Pei26a,Pei26b} treat boards with two or three rows and pieces of several types. A literature search
-completed on 27 December 2026, which included all papers we found citing \cite{MBDHL26} or \cite{IYS26} on the
-complexity of Tetris, found no earlier resolution of clearing with only O pieces. A search cannot be exhaustive.
+Hoogeboom and Kosters \cite[Theorem~2]{HK04} considered an initially
+empty board of width ten, with drop positions specified by a regular
+language and no player intervention. Their proof for O pieces observes
+that clearing forces fixed column pairs. Lemma~\ref{lem:slots} uses
+the same principle for our initially occupied boards with lateral moves.
+Abrahamsen and Stade \cite{AS26} proved hardness of packing unit squares
+in simple polygons. Scaling gives the corresponding result for
+$2\times2$ squares. Ishibashi, Yoshinaka and Shinohara \cite{IYS26}
+adapted the packing construction to O-only survival, with no row clears.
+Pei \cite{Pei26a,Pei26b} studies boards of height three and two with
+several types of pieces. We are unaware of a previous resolution of the
+O-only clearing problem.
 
 \subsection*{Organization}
 Section~\ref{sec:model} defines the game and Section~\ref{sec:construction} the reduction. Section~\ref{sec:facts}
@@ -114,13 +122,16 @@ describes the formalization and Section~\ref{sec:open} lists open problems.
 
 \section{The game}\label{sec:model}
 
-We use the model of the MIT Hardness Group \cite[\S1]{MBDHL26} specialized to O pieces, which do not rotate. A
+We specialize the movement rules of the MIT Hardness Group \cite[\S1]{MBDHL26}
+to O pieces, with the following explicit spawn and loss conventions.
+We take the playfield as an explicit grid and the sequence as an explicit
+list of $N$ pieces, equivalently $N$ in unary. A
 \emph{board} has a width $W$ and a playfield height $H$. Its cells are the pairs $(c,r)$ with column $0\le c<W$ and
 row $r\ge0$, counted from the bottom; finitely many cells are filled, all in rows below $H$. The two rows $H$ and
 $H+1$ above the playfield are the \emph{spawn rows}.
 
 An O piece at \emph{position} $(x,y)$ occupies the cells $x,x+1$ of the rows $y,y+1$. The position is \emph{free} if
-$x+1<W$, $y+1<H+2$ and its four cells are empty. The \emph{reachable} positions are the smallest set that contains
+$x,y\in\N$ (including zero), $x+1<W$, $y+1<H+2$ and its four cells are empty. The \emph{reachable} positions are the smallest set that contains
 every free position $(x,H)$ in the spawn rows and is closed under moving one cell left, right or down into a free
 position. A \emph{lock} at $(x,y)$ is a reachable position such that $y=0$ or $(x,y-1)$ is not free, and such that
 $y+1<H$: the piece cannot move down, and it lies inside the playfield. Placing a piece at a lock fills its four
@@ -129,19 +140,17 @@ $N$ locks, each on the board left by the previous one. The board can be \emph{cl
 of $N$ pieces leaves it with no filled cell.
 
 \begin{remark}\label{rem:model}
-The player may move a piece sideways any number of times before each step down, and a resting piece may slide before
-it locks; this is the model of \cite{BDHHKL04,MBDHL26}, in which a piece locks when it tries to move down while
-resting on a filled cell or the floor. We allow a spawn at any column; since the spawn rows are always empty, this is
-equivalent to a fixed spawn column. A lock with a cell above the playfield loses. Theorem~\ref{thm:variants} shows
-that the reduction is insensitive to these choices.
+The player may move a piece sideways any number of times before each step down, even while the piece is supported. A blocked attempt to move down causes the lock
+\cite[\S1]{MBDHL26}, \cite[\S2.1]{IYS26}. We allow a spawn at any column; since the spawn rows are always empty, this is
+equivalent to a valid fixed spawn column. A lock with a cell above the playfield loses. Theorem~\ref{thm:variants} describes which changes preserve the reduction.
 \end{remark}
 
 \section{The reduction}\label{sec:construction}
 
 A clause is \emph{positive} if all its literals are positive and \emph{negative} if all are negative; a CNF formula is
 \emph{monotone} if every clause is positive or negative. Monotone SAT, the satisfiability problem for monotone
-formulas, is NP-complete \cite{Gold78}, \cite[LO2]{GJ79}: replacing each negative literal $\neg x$ by a new variable
-$x'$ and adding the clauses $x\lor x'$ and $\neg x\lor\neg x'$ turns any CNF formula into a monotone one that is
+formulas, is NP-complete \cite{Gold78}, \cite[LO2]{GJ79}. To see the reduction from CNF satisfiability, for each variable $x$ occurring negatively, replace all occurrences of
+$\neg x$ by a single fresh variable $x'$. Adding the clauses $x\lor x'$ and $\neg x\lor\neg x'$ then turns any CNF formula into a monotone one that is
 satisfiable exactly when the original one is. We may assume that there is at least one clause and that every clause
 is nonempty.
 
@@ -151,8 +160,8 @@ by $x$. Clause $C_k$ owns the eight columns $8k,\dots,8k+7$, its \emph{compartme
 \[
 \slot A=8k,\qquad \slot X=8k+2\ \text{(positive clause)},\qquad \slot B=8k+2,\ \slot X=8k+4\ \text{(negative clause)};
 \]
-the columns $8k+6$ and $8k+7$ are filled in every row. The slot $\slot Z=8m$ follows the last compartment, and the
-last column $8m+2$ is filled in every row. A cell is empty exactly when it lies in a slot that is \emph{open} in its
+the columns $8k+6$ and $8k+7$ are filled in every playfield row. The slot $\slot Z=8m$ follows the last compartment, and the
+last column $8m+2$ is filled in every playfield row. A playfield cell is empty exactly when it lies in a slot that is \emph{open} in its
 row, and the open slots are as follows, from the bottom:
 \begin{itemize}
 \item row $0$, the \emph{anchor}: $\slot Z$;
@@ -180,16 +189,26 @@ $6,7$ & --- & $\slot B$\\
 \label{tab:block}
 \end{table}
 
-Let $N_\varphi$ be the number of empty cells divided by four. With $P$ and $Q$ the numbers of occurrences of
+Let $N_\varphi$ be the number of empty playfield cells divided by four. With $P$ and $Q$ the numbers of occurrences of
 variables in positive and in negative clauses,
 \[
 N_\varphi=1+2m+4nm+P+3Q.
 \]
-No row is full or empty. The board has $O(nm)$ cells and is computed from $\varphi$ in polynomial time.
+Here each variable is counted only once per clause, even if repeated.
+Indeed, the two openings at $\slot Z$ require one piece in total,
+the targets and caps account for $2m$, and the $\slot A$ slots of
+the blocks contribute $4nm$. The table accounts for the remaining
+$P+3Q$. In a positive compartment columns $8k+4,8k+5$ are also filled throughout. No playfield row is full or empty.
+For the running-time analysis, first discard unused variables and index the rest consecutively. For a formula
+of size $s=n+m+\text{(number of literals)}$, both dimensions are
+$O(s)$, and the board area and unary sequence length are $O(s^2)$.
+Each cell can be determined by scanning the formula, so the construction
+takes polynomial time.
 
 We name rows by their index in $B_\varphi$ throughout a play, whatever row clears do to their positions, and call a
 row \emph{alive} while it has not been removed. Removal deletes a row from the stack and keeps the order of the
-others, so a lock always lies in two rows that are consecutive among the alive rows (or in rows above all of them).
+others, so the two rows of any lock are consecutive in the current stack, which also includes
+the empty rows supplied from above.
 A cell of an original row is \emph{filled} if it was filled initially or a piece covered it.
 
 \begin{theorem}\label{thm:reduction}
@@ -210,7 +229,7 @@ Every lock of the play covers two cells in each of two original rows.
 \end{lemma}
 
 \begin{proof}
-Suppose a lock places cells in a row above all alive original rows, a \emph{fresh} row. Every cell of a fresh row is
+Suppose a lock places cells in a row above all alive original rows, a \emph{fresh} row. Every filled cell of a fresh row was
 covered by a piece, and a piece covers two horizontally adjacent cells of each row it meets; so the number of filled
 cells of a fresh row is even, and since $W$ is odd the row is never full. It is never removed, and the board never
 becomes empty.
@@ -247,8 +266,8 @@ move down, and it is not a lock.
 In $B_\varphi$ the openings of every slot except $\slot Z$ are partitioned into consecutive pairs: for $\slot A$, the
 local rows $(0,1),(2,3),(4,5),(6,7)$ of every block and the two caps; for $\slot X$, the two target rows, and the
 local rows $(4,5)$ or $(1,2)$ of each occurrence; for $\slot B$, the local rows $(1,2)$ and $(6,7)$ of each negative
-occurrence. The slot $\slot Z$ is open only in the anchor and the upper cap. By Lemma~\ref{lem:twin}, every lock
-fills one of these designated pairs; in particular the two target rows of a clause are filled at $\slot X$ by a single
+occurrence. The slot $\slot Z$ is open only in the anchor and the upper cap. By these two unique openings for $\slot Z$ and Lemma~\ref{lem:twin}
+for the other slots, every lock fills a designated pair. Thus the two target rows of a clause are filled at $\slot X$ by a single
 piece, the \emph{hit} of the clause, and the only lock at $\slot Z$ fills the anchor and the upper cap together.
 
 \begin{lemma}[cap]\label{lem:cap}
@@ -266,7 +285,8 @@ the upper cap, rows that must then be consecutive among the alive rows. At a hit
 Fix a play that empties $B_\varphi$, and a clause $C_k$. At its hit, the piece fills the slot $\slot X$ of the two
 target rows. Inside the compartment the target rows have only $\slot X$ open, so the last move into the hit is a move
 down from the position one level higher, which occupies target row $2$ and the next alive row $r$ above it. By
-Lemma~\ref{lem:cap}, $r$ exists and lies below the upper cap; it has $\slot X$ empty. The only rows other than the
+Lemma~\ref{lem:cap}, $r$ exists. It has $\slot X$ empty, so it lies strictly below
+the upper cap, which is filled there. The only rows other than the
 target rows with $\slot X$ open are the local rows of occurrences of variables of $C_k$, so $r$ lies in the block of a
 variable $v$ of $C_k$. Every row between target row $2$ and $r$ has been removed. If $r$ were the upper member of its
 pair, its mate would be such a row, with $\slot X$ filled, and by Lemma~\ref{lem:twin} the same piece would have filled
@@ -315,16 +335,14 @@ In both cases the clause contains a literal made true by $a$.
 
 Fix a satisfying assignment $a$. The play processes the blocks from the bottom up, then fills the caps, and ends with
 one piece in $\slot Z$. When the block of $v$ is processed, all earlier blocks are removed, later blocks and the caps
-are untouched, and the target rows of each clause are either both alive with $\slot X$ empty or the clause has been
-hit; the alive row directly below the block, target row $2$ or the anchor, has $\slot A$ and $\slot B$ filled or
-closed in every compartment. We use three kinds of moves, all inside one compartment.
+are untouched, and the two shared target rows survive together until the last hit. In those rows exactly the unhit clauses still have $\slot X$ open. The base immediately below the block is target row $2$ or the anchor, with $\slot A$ filled in every compartment and $\slot B$ filled in every negative compartment. We use three kinds of moves, all inside one compartment.
 
 \begin{itemize}
 \item \emph{Advancing $\slot A$ through local row $j$}: in every compartment, drop pieces straight down $\slot A$
 into the local pairs up to $j$, in order; each rests on the row below its pair, whose $\slot A$ is filled or closed.
 \item \emph{A placement via $\slot A$}: descend in $\slot A$ to a level where the slots between $\slot A$ and the
 destination are empty in both rows, slide sideways along that level, and lock, or continue down where stated.
-\item \emph{A hit}: from a level whose row has $\slot X$ empty, descend in $\slot X$ to the target rows of a clause not
+\item \emph{A hit}: from a pair of rows directly above the targets with $\slot X$ empty in both, descend in $\slot X$ to the target rows of a clause not
 yet hit; the piece rests on the anchor. After a hit the target rows of the clause
 are filled at $\slot X$, or have been removed.
 \end{itemize}
@@ -358,9 +376,29 @@ If $\varphi$ is satisfiable, then $B_\varphi$ can be cleared with $N_\varphi$ O 
 \end{proposition}
 
 \begin{proof}
-Each move above is legal: the cells it passes are empty by the invariant and the order of the steps, the rows it
-crosses during a descent have been removed or have the descending slot empty, and the row on which it rests has the
-slot's cells filled or closed. Each block is removed and the invariant holds for the next one. A positive clause is
+Here are the access and support checks. Before each advance the unfilled
+part of each $\slot A$ is open to the top. The next $\slot A$ pair
+rests either on an earlier filled pair or on the base of the block.
+When rows disappear this support is replaced by the next filled row
+below. For the side placements in step~1 the stated support rows are
+still present, and filling the farther slot first preserves the route
+to the nearer one.
+
+In a true block, rows $(4,5)$ still have $\slot A$ open during step~3
+and are immediately above the base. In a false block, each unprocessed
+negative occurrence keeps $(1,2)$ alive, and $(6,7)$ still have
+$\slot A$ open. Local rows $(1,2)$ and $(6,7)$ are then consecutive
+pairs with no intervening row. The piece can turn from $\slot A$ to
+$\slot B$ in the upper pair, descend in $\slot B$ and turn to $\slot X$
+in the lower pair. A hit leaves the same approach available. In either
+case the subsequent $\slot X$ placement rests on the previously filled
+target or on the anchor if the target rows have cleared. In the false
+block the lower $\slot B$ placement rests on the base, and the upper one
+on the lower one or on the base if $(1,2)$ have cleared. The remaining
+$\slot A$ placements remove all surviving rows of the block, restoring
+the invariant for the next block.
+
+A positive clause is
 hit at the latest in the block of its first variable that is true, and a negative clause in the block of its first
 variable that is false. After the last block every clause has been hit and every target row removed. Advancing
 $\slot A$ through the two caps removes the lower cap and leaves the anchor directly below the upper cap, each with
@@ -386,7 +424,10 @@ A board can be cleared with $N$ pieces if and only if some list of $N$ positions
 playfield, is a play that ends with an empty board. Given the list, each position is checked to be a lock by computing
 the reachable positions: the free positions of the $W\times(H+2)$ grid reached from the spawn rows by repeated
 rounds of single moves, at most $W(H+2)$ rounds. Then the piece is placed and the full rows are removed. This takes
-time polynomial in $W$, $H$ and $N$. The input lists the $N$ pieces of the sequence, so $N$ is part of its size.
+time polynomial in $W$, $H$ and $N$. The grid and piece list are explicit. The certificate needs
+$O(N\log(WH+2))$ bits. Even with linear scans for set membership,
+each round takes polynomial time since the sets contain at most
+$W(H+2)$ positions.
 \end{proof}
 
 Together with Theorem~\ref{thm:reduction} and the NP-hardness of monotone SAT, this proves the theorem of the
@@ -397,8 +438,8 @@ appear in the spawn rows, and a \emph{loss rule} a condition on the board and th
 allowed.
 
 \begin{theorem}\label{thm:variants}
-Let $S$ be a spawn rule containing a column $x_0$ with $x_0+1<W$, and let a loss rule allow at least every lock that
-lies inside the playfield. Under these rules, $B_\varphi$ can be cleared with $N_\varphi$ pieces if and only if
+For a formula as in Theorem~\ref{thm:reduction}, let $S$ be a spawn rule containing a column $x_0$ with $x_0+1<W$. Assume that on every board of any height $h$ the lock predicate accepts every $(x,y)$ with $y+1<h$. Keep the movement region, the blocked-down
+requirement and row deletion unchanged. Under these rules, $B_\varphi$ can be cleared with $N_\varphi$ pieces if and only if
 $\varphi$ is satisfiable, and the same holds with ``some number of pieces'' in place of $N_\varphi$.
 \end{theorem}
 
@@ -410,17 +451,44 @@ the spawn rows or above the stack of original rows; so every lock lies inside th
 reaches is reachable under our rules. Theorem~\ref{thm:reduction} finishes the proof.
 \end{proof}
 
-This covers a fixed spawn column, the loss rule of \cite{MBDHL26} (a lock above a certain height or where the next
-piece would spawn), the guideline rule that only a lock wholly above the playfield loses, and no height limit at all.
+For example, one may permit locks partly in the spawn rows or remove the
+extra lock restriction altogether, within the same movement region.
+The equivalences imply NP-hardness for these variants and for eventual
+clearing. Proposition~\ref{prop:np} concerns the stated game with an
+explicit sequence. It does not establish NP membership for arbitrary
+lock predicates or for an unspecified number of pieces.
+
+\begin{corollary}\label{cor:padding}
+For any fixed $k\ge 1$, O-only clearing with an explicit sequence remains
+NP-complete when the top $k$ playfield rows are initially empty.
+\end{corollary}
+
+\begin{proof}
+Add $k$ empty rows above the upper cap and raise the spawn rows by $k$.
+A clearing play on the original board extends by descending through
+the extra space. Conversely, odd width ensures that no initially empty
+row or fresh row can be touched by a lock in a clearing play. Each
+trajectory therefore passes through the original spawn level before
+locking. Start it there and keep its remaining moves. Induction over
+the locks recovers the original play. Membership follows from
+Proposition~\ref{prop:np}.
+\end{proof}
+
+The MIT Hardness Group \cite[Theorem~1]{MBDHL26} gives an algorithm
+for eventual clearing with $1\times k$ pieces when the height is at least
+$2k-1$ and the top $k-1$ rows are initially empty.
 
 \section{Formalization}\label{sec:lean}
 
 Theorems~\ref{thm:reduction} and~\ref{thm:variants}, the size bounds and the certificate characterization of
 Proposition~\ref{prop:np} are formalized in Lean~4 (version 4.37.1) with Mathlib, in the repository
-\url{https://github.com/davidrjones77/tetris-o-clearing-np-hard}. The development contains no unproved statements:
-no \texttt{sorry}, no axioms and no hypotheses beyond the well-formedness of the formula. Every main theorem depends only
-on the three standard axioms of Lean's logic (propositional extensionality, the axiom of choice and quotient
-soundness). Table~\ref{tab:lean} lists the main statements; all are in the namespace \lean{OClearing}.
+\url{https://github.com/davidrjones77/tetris-o-clearing-np-hard}. There are no proof placeholders or project-specific axioms.
+The main theorems use only propositional extensionality, classical choice
+and quotient soundness. The reduction assumes a well-formed formula.
+Its variant also assumes a valid spawn column and the stated condition
+on the lock predicate. Table~\ref{tab:lean} identifies the relevant
+declarations in the namespace \lean{OClearing}. Some intermediate lemmas
+are specialized to the cases needed in the proof.
 
 \begin{table}[ht]
 \centering
@@ -435,15 +503,15 @@ Lean name & Content \\
 \lean{LPlays.first\_lock\_labelled} & Lemma~\ref{lem:fresh}\\
 \lean{pairs\_even}, \lean{LPlays.first\_lock\_even} & Lemma~\ref{lem:slots}\\
 \lean{LBoard.twin} & Lemma~\ref{lem:twin}\\
-\lean{MCNF.cap\_alive} & Lemma~\ref{lem:cap}\\
-\lean{MCNF.reader\_pos}, \lean{MCNF.reader\_neg} & Lemmas~\ref{lem:readpos} and~\ref{lem:readneg}\\
+\lean{MCNF.cap\_alive} & Lemma~\ref{lem:cap} while target row 1 survives\\
+\lean{MCNF.reader\_pos}, \lean{MCNF.reader\_neg} & Row 2 versus row 5 in Lemmas~\ref{lem:readpos} and~\ref{lem:readneg}\\
 \lean{MCNF.sound\_of\_clearable} & Proposition~\ref{prop:sound}\\
 \lean{MCNF.blockT}, \lean{MCNF.blockF}, \lean{MCNF.caps}, \lean{MCNF.final\_Z}, \lean{complete} &
 Proposition~\ref{prop:complete}\\
 \lean{reduction}, \lean{reduction\_eventual} & Theorem~\ref{thm:reduction}\\
 \lean{reductionV}, \lean{MCNF.clearableV\_iff} & Theorem~\ref{thm:variants}\\
 \lean{MCNF.size\_bounds} & Size of $B_\varphi$ and $N_\varphi$\\
-\lean{Board.mem\_reachSet}, \lean{checkPlay}, \lean{clearable\_iff\_check} & Proposition~\ref{prop:np}\\
+\lean{Board.mem\_reachSet}, \lean{checkPlay}, \lean{clearable\_iff\_check} & Certificate equivalence in Proposition~\ref{prop:np}\\
 \bottomrule
 \end{tabular}
 \caption{Main statements of the formalization.}\label{tab:lean}
@@ -455,17 +523,12 @@ which slots of which original rows are filled, and checks each lock of Section~\
 drops, slides and descents ending on a supporting row. For membership in NP, the checker computes the reachable
 positions by iterating one round of moves $W(H+2)$ times; the formalization proves that this gives exactly the
 reachable positions, and that a board can be cleared with $N$ pieces exactly when some list of $N$ positions inside
-the playfield passes the checker. That the reduction and the checker run in polynomial time is not stated in Lean; it
-follows by inspection of the definitions, and the size bounds give the width, the height and $N_\varphi$ linearly in
-the size of $\varphi$. The NP-hardness of monotone SAT is not formalized.
+the playfield passes the checker. The formal size bound gives linear bounds on width and height and
+$N_\varphi\le WH$, hence a quadratic bound on the explicit output size.
+The polynomial-time analyses, NP-hardness of monotone SAT and
+Corollary~\ref{cor:padding} are outside the formalization.
 
 \section{Open problems}\label{sec:open}
-
-\begin{question}
-Does Tetris clearing with only O pieces remain NP-hard when the top rows of the playfield are empty? The upper cap of
-$B_\varphi$ is the top row of the playfield. For pieces $1\times k$ the MIT Hardness Group give a polynomial-time
-algorithm when the top $k-1$ rows are empty \cite[\S3]{MBDHL26}.
-\end{question}
 
 \begin{question}
 Is Tetris clearing with only O pieces NP-hard in the ``hard drops only'' model, in which a piece moves sideways only
@@ -486,7 +549,8 @@ and is responsible for its content.
 \bibitem{AS26}
 M.~Abrahamsen and J.~Stade,
 \emph{Hardness of packing, covering and partitioning simple polygons with unit squares},
-SIAM J. Comput. \textbf{55} (2026); arXiv:2404.09835.
+SIAM J. Comput. \textbf{55} (2026), FOCS24-29--FOCS24-84.
+\href{https://doi.org/10.1137/24M171824X}{doi:10.1137/24M171824X}.
 
 \bibitem{ACDDHLS20}
 S.~Asif, M.~Coulombe, E.~D.~Demaine, M.~L.~Demaine, A.~Hesterberg, J.~Lynch and M.~Singhal,
@@ -498,6 +562,16 @@ R.~Breukelaar, E.~D.~Demaine, S.~Hohenberger, H.~J.~Hoogeboom, W.~A.~Kosters and
 \emph{Tetris is hard, even to approximate},
 Internat. J. Comput. Geom. Appl. \textbf{14} (2004), 41--68.
 
+\bibitem{BHK03}
+R.~Breukelaar, H.~J.~Hoogeboom and W.~A.~Kosters,
+\emph{Tetris is hard, made easy},
+Technical Report 2003-9, LIACS, Universiteit Leiden (2003).
+
+\bibitem{DHL03}
+E.~D.~Demaine, S.~Hohenberger and D.~Liben-Nowell,
+\emph{Tetris is hard, even to approximate},
+in: Computing and Combinatorics (COCOON 2003), 351--363; arXiv:cs/0210020.
+
 \bibitem{GJ79}
 M.~R.~Garey and D.~S.~Johnson,
 \emph{Computers and Intractability: A Guide to the Theory of NP-Completeness},
@@ -507,6 +581,7 @@ W.~H.~Freeman, San Francisco (1979).
 E.~M.~Gold,
 \emph{Complexity of automaton identification from given data},
 Inform. and Control \textbf{37} (1978), 302--320.
+\href{https://doi.org/10.1016/S0019-9958(78)90562-4}{doi:10.1016/S0019-9958(78)90562-4}.
 
 \bibitem{HK04}
 H.~J.~Hoogeboom and W.~A.~Kosters,

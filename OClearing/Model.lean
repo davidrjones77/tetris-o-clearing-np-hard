@@ -1,17 +1,30 @@
-import Mathlib
+import Mathlib.Algebra.Ring.Parity
+import Mathlib.Algebra.Order.BigOperators.Group.List
+import Mathlib.Algebra.BigOperators.Group.List.Lemmas
+import Mathlib.Data.Finset.Card
+import Mathlib.Data.Finset.Prod
+import Mathlib.Data.List.GetD
+import Mathlib.Data.List.Pairwise
+import Mathlib.Data.List.Range
+import Mathlib.Data.List.Zip
+import Mathlib.Data.Nat.Find
+import Mathlib.Tactic.IntervalCases
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Push
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Tauto
 
 /-!
 # Tetris with only O pieces: the model
 
-Follows the model of the MIT Hardness Group ("Tetris is Hard with Just One Piece Type",
+Uses the movement rules of the MIT Hardness Group ("Tetris is Hard with Just One Piece Type",
 arXiv 2603.09958, §1): a piece spawns at the top, the player moves it one unit left, right
-or down; when it attempts to move down while resting on a filled cell (or the floor) it
-locks; full rows clear and the rows above move down. A lock with a cell above the playfield
-loses.
+or down. A blocked attempt to move down locks the piece. Full rows clear and the
+rows above move down. Here a lock with a cell above the playfield loses.
 
 Coordinates: column `c` (left to right, `0 ≤ c < W`), row `r` (bottom to top). The playfield
-has `H` rows; the piece spawns in the two rows `H, H+1` above it (MIT's spawn area at the top
-of the grid). An O piece at position `(x, y)` occupies the cells `x, x+1` of rows `y, y+1`.
+has `H` rows; the piece spawns in the two rows `H, H+1` above it (our spawn convention).
+An O piece at position `(x, y)` occupies the cells `x, x+1` of rows `y, y+1`.
 A board is the list of its rows from the bottom, each given by its set of filled columns;
 rows past the end of the list are empty.
 -/

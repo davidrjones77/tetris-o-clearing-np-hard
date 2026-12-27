@@ -1,18 +1,19 @@
-# Tetris clearing with only O pieces is NP-hard
+# Tetris clearing with only O pieces is NP-complete
 
 David R. Jones · December 2026
 
-> **Status:** private, in preparation.
+> **Manuscript in preparation**
 
-**Paper:** [Tetris clearing with only O pieces is NP-complete](paper/tetris-o-clearing.pdf) (PDF, 9 pages; [LaTeX source](paper/tetris-o-clearing.tex)).
+[Tetris clearing with only O pieces is NP-complete](paper/tetris-o-clearing.pdf) (PDF, 9 pages; [LaTeX source](paper/tetris-o-clearing.tex)).
 
 ## Main result
 
-**Tetris clearing** asks: given an initial board and a sequence of pieces, can the player place every piece so
-that the board ends empty? The MIT Hardness Group proved it NP-hard when every piece has the same type, for each
+**Tetris clearing** asks whether a player can place all pieces of a given sequence on a given initial
+board and finish with an empty board. The MIT Hardness Group proved it NP-hard when every piece has the same type, for each
 tetromino except the O, and named the O case as open (FUN 2026, Section 10).
 
-**Theorem.** Tetris clearing is NP-complete when every piece is an O piece.
+**Theorem.** For an explicit board and a listed sequence of O pieces (equivalently, a unary count N),
+Tetris clearing is NP-complete. The reduction also proves NP-hardness for eventual clearing.
 
 The proof is a polynomial-time reduction from monotone SAT (every clause has only positive or only negative
 literals). A formula φ with n variables and m clauses becomes a board of width 8m + 3 and height 8n + 5 and a
@@ -20,37 +21,41 @@ number N of O pieces such that
 
   φ is satisfiable ⟺ placing exactly N O pieces can empty the board.
 
-In Lean 4 with Mathlib, with no `sorry` and only the standard axioms (`propext`, `Classical.choice`, `Quot.sound`):
+The Lean 4 formalization uses Mathlib, has no `sorry`, and depends only on the standard axioms
+(`propext`, `Classical.choice`, `Quot.sound`). It proves the following results.
 
-* **The reduction:** `OClearing.reduction`, φ.Sat ↔ Clearable φ.board φ.count, for every well-formed φ.
-* **Any number of pieces:** `OClearing.reduction_eventual`, φ.Sat ↔ ∃ N, Clearable φ.board N.
-* **Other rule variants:** `OClearing.reductionV`. The equivalences also hold for a fixed spawn column (or any set
-  of spawn columns containing a column of the board) and for any loss rule at least as permissive as ours, such as
-  MIT's "locks above a certain height", the guideline lock-out, or no height limit at all.
-* **Size:** `OClearing.MCNF.size_bounds`. The board's width and height, and N, are linear in the size of φ.
-* **Certificates:** `OClearing.clearable_iff_check`. A board can be emptied by N pieces exactly when some list
-  of N lock positions passes an explicit verifier, `OClearing.checkPlay`, whose reachability test
-  (`OClearing.Board.mem_reachSet`) is proved equal to the game's.
+* **The reduction.** `OClearing.reduction`, φ.Sat ↔ Clearable φ.board φ.count, for every well-formed φ.
+* **Eventual clearing.** `OClearing.reduction_eventual`, φ.Sat ↔ ∃ N, Clearable φ.board N.
+* **Other rule variants.** `OClearing.reductionV` allows any set of spawn columns containing a valid
+  starting column, and any lock predicate accepting every in-playfield position. The movement region
+  remains the playfield plus two spawn rows.
+* **Size.** `OClearing.MCNF.size_bounds` establishes linear bounds on each dimension and N ≤ WH.
+  Thus the board area and explicit piece sequence have at most quadratic size.
+* **Certificates.** `OClearing.clearable_iff_check`. A board can be emptied by N pieces exactly when some list
+  of N lock positions passes `OClearing.checkPlay`. The theorem `OClearing.Board.mem_reachSet`
+  shows that the computed reachable set agrees with the movement rules.
 
-Not in Lean: that the reduction and the verifier run in polynomial time (by inspection of the definitions), and the
-NP-hardness of monotone SAT (E. M. Gold, 1978).
+The paper gives the polynomial-time arguments for the construction and verifier, cites the
+NP-hardness of monotone SAT (Gold 1978, Garey and Johnson 1979, LO2), and derives the empty-top-rows
+corollary. These steps are outside the Lean development.
 
 ## The model
 
 The board has a playfield of H rows and two empty spawn rows above it. An O piece spawns in the spawn rows and moves
-one cell left, right or down through empty cells. It locks when a move down is blocked by a filled cell or the
-floor; a lock with a cell above the playfield loses. Full rows then clear and the rows above move down. This is the
-model of the MIT Hardness Group (O pieces do not rotate), and `reductionV` covers the variants listed above.
+one cell left, right or down through empty cells. It may slide while supported. A blocked attempt to
+move down locks the piece. A lock with a cell above the playfield loses. Full rows clear and the rows above move down.
+We use the movement rules of the MIT Hardness Group and specify spawn and loss conventions explicitly.
 
 ## How the reduction works
 
-Each clause owns an 8-column compartment and each variable an 8-row block. Two target rows at the bottom hold one
-target slot per clause; a piece reaches a clause's target only through the block of a variable in that clause, and
-only if the block was filled in the way that sets that variable to make the clause true. Odd width forces every
-piece to lie in a fixed pair of columns. Locks then keep pairs of rows in step, so every play that empties the board
-fills each block in one of two ways, and these choices give a satisfying assignment. Conversely, for a satisfying
-assignment an explicit schedule fills the blocks one by one, hits every target, and finishes with one piece that
-clears the last two rows.
+Each clause has an eight-column compartment with a target in rows 1 and 2, just above the anchor.
+Each variable occupies eight rows.
+A square that reaches a positive clause's target must pass through a variable in that clause
+whose local row 2 has cleared while row 5 survives. A negative clause requires the opposite
+order. These comparisons determine one consistent assignment for the whole board.
+The converse uses two explicit schedules, one for each truth value. They clear the variable
+blocks from the bottom up. After the caps are filled at every clause, one last square clears
+the upper cap and the anchor.
 
 ## Building
 
@@ -63,7 +68,17 @@ lake env lean CheckAxioms.lean
 ```
 
 `CheckAxioms.lean` prints the axioms of the six main theorems; each is `[propext, Classical.choice, Quot.sound]`.
-The build has no warnings.
+For an optional check by a separate type checker, run these commands in Bash after building.
+They use Lean's exporter and [Nanoda](https://github.com/ammkrn/nanoda_lib). The configuration
+permits only the three axioms above and prints the six theorem statements.
+
+```bash
+set -o pipefail
+lake env leanexport OClearing -- $(awk '/^#print axioms /{print $3}' CheckAxioms.lean) |
+  lake env nanoda_bin CheckNanoda.json
+```
+
+To rebuild the paper, run `latexmk -pdf tetris-o-clearing.tex` in `paper/`.
 
 ## Files
 
@@ -76,7 +91,7 @@ The build has no warnings.
 | `OClearing/Complexity.lean` | Size bounds, computed reachability, the verifier `checkPlay` |
 | `OClearing/Slots.lean`, `Funnel.lean`, `Labelled.lean`, `Fresh.lean`, `SlotLemma.lean`, `Order.lean`, `Twin.lean`, `PlayInv.lean`, `BoardFacts.lean`, `Initial.lean`, `Pairs.lean`, `Trace.lean`, `Readers.lean`, `Soundness.lean` | Soundness: column pairs, untouched padding rows, forced pairs of rows, the readers that recover an assignment |
 | `OClearing/Abstract.lean`, `Moves.lean`, `Route.lean`, `Steps.lean`, `CompleteFrame.lean`, `StateF.lean`, `StateBlock.lean`, `ExtRoute.lean`, `BlockSteps.lean`, `Stage.lean`, `Hit.lean`, `Locks.lean`, `FalseLocks.lean`, `Phases.lean`, `Blocks.lean`, `Final.lean` | Completeness: abstract boards, routed locks, the schedule block by block, the caps and the final piece |
-| `CheckAxioms.lean` | Prints the axioms of the main theorems |
+| `CheckAxioms.lean`, `CheckNanoda.json` | Lean axiom report and optional external type check |
 | [`paper/tetris-o-clearing.pdf`](paper/tetris-o-clearing.pdf), [`paper/tetris-o-clearing.tex`](paper/tetris-o-clearing.tex) | The paper and its LaTeX source |
 
 ## Relation to earlier work
@@ -91,16 +106,14 @@ The build has no warnings.
   board, O pieces that clear it must fill fixed pairs of columns; our column-pair lemma is the analogue for a given
   board.
 
-A literature search, completed on 27 December 2026 (arXiv, OpenAlex citation data, Google Scholar, and full reading
-of every paper found that cites the two papers above on Tetris complexity), found no earlier resolution of
-O-clearing. A search cannot be exhaustive, and any claim of novelty would need independent checking.
+The paper gives further references, including earlier offline, two-type and small-height results.
 
 ## What is not claimed
 
 * Anything about O-survival (that is Ishibashi, Yoshinaka and Shinohara's result).
 * Hardness under "hard drops only" or high-gravity variants, in which pieces cannot move sideways once low on the
   board.
-* Novelty or priority beyond the search described above.
+* A polynomial-time bound verified inside Lean or a priority guarantee based on a literature search.
 
 ## License
 
