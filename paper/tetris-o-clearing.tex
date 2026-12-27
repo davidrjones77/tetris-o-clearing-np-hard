@@ -41,9 +41,10 @@ The order in which two rows of a variable disappear determines which sign
 of that variable can give access to a target. Every clearing play induces
 a satisfying assignment, and each satisfying assignment gives an explicit play.
 The reduction also gives NP-hardness for eventual clearing and for variants
-of the spawn and loss rules. We formalized the reduction, its correctness,
-size bounds and the correctness of a certificate checker in Lean~4.
-The polynomial-time analyses are given on paper.
+of the spawn and loss rules. The NP-completeness theorem is formalized in
+Lean~4 from the definitions of the game and of Turing machines, including the
+polynomial running times of the reduction and of a verifier. The NP-hardness of the
+source problem, 3-SAT, comes from an existing formal proof of the Cook--Levin theorem.
 \end{abstract}
 
 \maketitle
@@ -94,11 +95,12 @@ clears the blocks from the bottom up (Section~\ref{sec:completeness}). Intermedi
 construction: no target can be reached until rows above it have cleared.
 
 \subsection*{Formalization}
-The definitions of the game and of the reduction, Theorem~\ref{thm:reduction}, Theorem~\ref{thm:variants}, the size
-bounds and an explicit certificate checker for membership in NP have been formalized in Lean~4 \cite{Lean4} with
-Mathlib \cite{Mathlib20}, with no unproved statements (Section~\ref{sec:lean}). The formalization does not contain
-the running-time analysis of the reduction and of the checker, which is by inspection, or the NP-hardness of
-monotone SAT, which we cite.
+The theorem above has been formalized in Lean~4 \cite{Lean4} with Mathlib \cite{Mathlib20}, with no unproved
+statements (Section~\ref{sec:lean}). The formal theorem says that the explicit problem of Section~\ref{sec:model}, for
+arbitrary rectangular boards, is NP-complete for polynomial-time deterministic one-tape Turing machines. It uses the
+library \emph{lean-np-complete} of Hoshino \cite{Hoshino26}, which contains a proof of the Cook--Levin theorem
+\cite{Cook71,Levin73} and of the NP-hardness of 3-SAT. Theorem~\ref{thm:variants}, the size bounds and the certificate
+characterization behind Proposition~\ref{prop:np} are formalized as well.
 
 \subsection*{Earlier work}
 Hoogeboom and Kosters \cite[Theorem~2]{HK04} considered an initially
@@ -480,15 +482,53 @@ $2k-1$ and the top $k-1$ rows are initially empty.
 
 \section{Formalization}\label{sec:lean}
 
-Theorems~\ref{thm:reduction} and~\ref{thm:variants}, the size bounds and the certificate characterization of
-Proposition~\ref{prop:np} are formalized in Lean~4 (version 4.37.1) with Mathlib, in the repository
-\url{https://github.com/davidrjones77/tetris-o-clearing-np-hard}. There are no proof placeholders or project-specific axioms.
-The main theorems use only propositional extensionality, classical choice
-and quotient soundness. The reduction assumes a well-formed formula.
-Its variant also assumes a valid spawn column and the stated condition
-on the lock predicate. Table~\ref{tab:lean} identifies the relevant
-declarations in the namespace \lean{OClearing}. Some intermediate lemmas
-are specialized to the cases needed in the proof.
+The formalization is in Lean~4 (version 4.36.0) with Mathlib, in the repository
+\url{https://github.com/davidrjones77/tetris-o-clearing-np-hard}. There are no proof placeholders or project-specific
+axioms: the theorems use only propositional extensionality, classical choice and quotient soundness.
+Table~\ref{tab:lean} lists the main declarations, in the namespace \lean{OClearing}. Some intermediate lemmas are
+specialized to the cases needed in the proof.
+
+\subsection*{The formal statement}
+An \emph{instance} consists of a width $W$, a height $H$, a list of $H$ rows, each a set of filled columns below $W$,
+and a number $N$; no other condition is imposed. It is encoded as the bit string
+\[
+0^W\,1\;0^H\,1\;b_{0,0}\,b_{0,1}\cdots b_{H-1,W-1}\;0^N\,1,
+\]
+where $b_{r,c}=1$ if the cell $(c,r)$ is filled. So the board and the sequence of pieces are explicit, and the encoding
+is proved to be injective. There are two forms of the final theorem.
+\begin{itemize}
+\item \lean{oClearing\_NPComplete}: the set of instances that can be cleared with exactly $N$ pieces is NP-complete
+under this encoding.
+\item \lean{oClearing\_language\_NPComplete}: the set of bit strings that encode such an instance is NP-complete.
+Strings that encode no instance are not in this set.
+\end{itemize}
+
+The complexity classes are those of the library \cite{Hoshino26}. A function is computable in polynomial time if a
+deterministic one-tape Turing machine with finitely many states computes it, with a number of steps bounded by a
+polynomial in the length of the input string. A problem is in NP if it has certificates of polynomially bounded length
+that such a machine checks, and it is NP-hard if every problem in NP has a many-one reduction to it that such a
+machine computes. The NP-hardness of 3-SAT is proved in the library, so the final theorem has no hypotheses.
+
+\subsection*{The formal reduction}
+The formal proof starts from 3-SAT. Given a formula in the variables $x_0,\dots,x_{n-1}$, it constructs a monotone
+formula in $2n+2$ variables $y_0,\dots,y_{2n+1}$, where $y_{2i}$ stands for $x_i$ and $y_{2i+1}$ for $\neg x_i$. Each
+clause becomes a positive clause, and for each $i\le n$ the clauses $y_{2i}\lor y_{2i+1}$ and
+$\neg y_{2i}\lor\neg y_{2i+1}$ are added. The unused pair $i=n$ ensures that the result has a clause and a variable
+for every input, including the empty formula. Theorem~\ref{thm:reduction}
+then applies. To bound the running time, the formalization shows that each bit of the encoded output is given by a
+fixed expression in the bits of the input, built from arithmetic, comparisons and loops of polynomial length.
+A small compiler, proved correct with polynomial bounds, turns such expressions into programs that the library
+converts to Turing machines.
+
+\subsection*{The formal verifier}
+Membership in NP uses longer certificates than the proof of Proposition~\ref{prop:np}. A certificate contains the
+boards before and after each piece and, for each piece and each $k\le W(H+2)$, the set of positions reached after $k$
+rounds of moves. The verifier checks that the first board is the given one, that the last is empty, that every position
+in a set is justified by the previous set, and that each board arises from the previous one by a lock and the removal
+of the full rows. These are conditions with bounded quantifiers and counting, so the same compiler applies. The
+formalization proves that an instance can be cleared, in the sense of Section~\ref{sec:model}, exactly when some
+certificate of polynomially bounded length is accepted; the bits of a certificate are arbitrary. The equivalence with lists of lock positions used in Proposition~\ref{prop:np} is
+proved separately.
 
 \begin{table}[ht]
 \centering
@@ -512,21 +552,27 @@ Proposition~\ref{prop:complete}\\
 \lean{reductionV}, \lean{MCNF.clearableV\_iff} & Theorem~\ref{thm:variants}\\
 \lean{MCNF.size\_bounds} & Size of $B_\varphi$ and $N_\varphi$\\
 \lean{Board.mem\_reachSet}, \lean{checkPlay}, \lean{clearable\_iff\_check} & Certificate equivalence in Proposition~\ref{prop:np}\\
+\lean{Instance}, \lean{Instance.encode}, \lean{Instance.encode\_injective} & Instances and their encoding\\
+\lean{translate\_sat}, \lean{reduce\_correct} & From 3-SAT to monotone SAT and to O-clearing\\
+\lean{threeSAT\_to\_oClearing}, \lean{oClearing\_NPHard} & Polynomial-time reduction, NP-hardness\\
+\lean{clearable\_iff\_tab}, \lean{oClearing\_inNP} & The verifier's certificates, membership in NP\\
+\lean{oClearing\_NPComplete}, \lean{oClearing\_language\_NPComplete} & The theorem of the introduction\\
 \bottomrule
 \end{tabular}
 \caption{Main statements of the formalization.}\label{tab:lean}
 \end{table}
 
+\subsection*{Checking the proof}
 The soundness proof follows Sections~\ref{sec:facts} and~\ref{sec:soundness}, with the rows of the board labelled by
 their original index so that removals can be tracked. The completeness proof describes a board during the play by
 which slots of which original rows are filled, and checks each lock of Section~\ref{sec:completeness} as a route of
-drops, slides and descents ending on a supporting row. For membership in NP, the checker computes the reachable
-positions by iterating one round of moves $W(H+2)$ times; the formalization proves that this gives exactly the
-reachable positions, and that a board can be cleared with $N$ pieces exactly when some list of $N$ positions inside
-the playfield passes the checker. The formal size bound gives linear bounds on width and height and
-$N_\varphi\le WH$, hence a quadratic bound on the explicit output size.
-The polynomial-time analyses, NP-hardness of monotone SAT and
-Corollary~\ref{cor:padding} are outside the formalization.
+drops, slides and descents ending on a supporting row. The final theorem and everything it depends on, including the
+proof of the Cook--Levin theorem, were also checked by Nanoda, a type checker for Lean written independently of
+Lean's own kernel.
+
+Two statements of this paper are not formalized as stated. For eventual clearing and the rules of
+Theorem~\ref{thm:variants}, the formalization contains the equivalences with satisfiability but not a separate
+NP-hardness statement. Corollary~\ref{cor:padding} is proved on paper only.
 
 \section{Open problems}\label{sec:open}
 
@@ -541,8 +587,9 @@ What is the complexity of clearing with only O pieces on boards of bounded width
 
 \section*{Acknowledgements}
 The results, proofs, Lean formalization and text were developed with substantial assistance from AI systems, mainly
-Claude (Anthropic); the reduction was first proposed by Codex (OpenAI, GPT-6.3 Astra). The author checked the work
-and is responsible for its content.
+Claude (Anthropic); the reduction was first proposed by Codex (OpenAI, GPT-6.3 Astra). The formal NP-completeness
+theorem builds on the library lean-np-complete of Takashi Hoshino. The author checked the work and is responsible for
+its content.
 
 \begin{thebibliography}{99}
 
@@ -567,6 +614,11 @@ R.~Breukelaar, H.~J.~Hoogeboom and W.~A.~Kosters,
 \emph{Tetris is hard, made easy},
 Technical Report 2003-9, LIACS, Universiteit Leiden (2003).
 
+\bibitem{Cook71}
+S.~A.~Cook,
+\emph{The complexity of theorem-proving procedures},
+in: Proceedings of the 3rd Annual ACM Symposium on Theory of Computing (STOC 1971), 151--158.
+
 \bibitem{DHL03}
 E.~D.~Demaine, S.~Hohenberger and D.~Liben-Nowell,
 \emph{Tetris is hard, even to approximate},
@@ -588,6 +640,11 @@ H.~J.~Hoogeboom and W.~A.~Kosters,
 \emph{Tetris and decidability},
 Inform. Process. Lett. \textbf{89} (2004), 267--272.
 
+\bibitem{Hoshino26}
+T.~Hoshino,
+\emph{lean-np-complete}, version 0.9.0, Lean~4 library (2026),
+\url{https://github.com/starpos/lean-np-complete}.
+
 \bibitem{IYS26}
 T.~Ishibashi, R.~Yoshinaka and A.~Shinohara,
 \emph{Tetris survival is hard with only O pieces},
@@ -597,6 +654,11 @@ arXiv:2611.40718 (2026).
 L.~de~Moura and S.~Ullrich,
 \emph{The Lean 4 theorem prover and programming language},
 in: Automated Deduction -- CADE 28, Lecture Notes in Comput. Sci. \textbf{12699}, Springer (2021), 625--635.
+
+\bibitem{Levin73}
+L.~A.~Levin,
+\emph{Universal sequential search problems},
+Problems Inform. Transmission \textbf{9} (1973), 265--266.
 
 \bibitem{MBDHL26}
 MIT Hardness Group, J.~Brunner, E.~D.~Demaine, D.~Hendrickson and J.~Li,

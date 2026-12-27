@@ -11,9 +11,9 @@ import OClearing.Variants
   `Reach`, so locks are decidable by computation.
 * `checkPlay`: a computable verifier. `clearable_iff_check`: `Clearable B N` holds iff some list of
   `N` lock positions, each inside the grid, passes `checkPlay`. The certificate has `N` positions of
-  size `O(log (W H + 2))`. On explicit boards and piece sequences the checker runs in
-  polynomial time. Each round scans the grid using polynomial-size finite sets.
-  This cost analysis is outside Lean.
+  size `O(log (W H + 2))`. This file makes no statement about running time. The verified
+  polynomial-time verifier in `OClearingNP/Verifier.lean` uses larger certificates, which also
+  contain the boards and the rounds of `Board.iter`.
 -/
 
 namespace OClearing

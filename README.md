@@ -4,7 +4,7 @@ David R. Jones · December 2026
 
 > **Manuscript in preparation**
 
-[Tetris clearing with only O pieces is NP-complete](paper/tetris-o-clearing.pdf) (PDF, 9 pages; [LaTeX source](paper/tetris-o-clearing.tex)).
+[Tetris clearing with only O pieces is NP-complete](paper/tetris-o-clearing.pdf) (PDF, 10 pages; [LaTeX source](paper/tetris-o-clearing.tex)).
 
 ## Main result
 
@@ -21,23 +21,56 @@ number N of O pieces such that
 
   φ is satisfiable ⟺ placing exactly N O pieces can empty the board.
 
-The Lean 4 formalization uses Mathlib, has no `sorry`, and depends only on the standard axioms
-(`propext`, `Classical.choice`, `Quot.sound`). It proves the following results.
+## The formal theorem
 
-* **The reduction.** `OClearing.reduction`, φ.Sat ↔ Clearable φ.board φ.count, for every well-formed φ.
+The theorem is proved in Lean 4 from the definitions of the game and of Turing machines, with no `sorry` and
+only the standard axioms (`propext`, `Classical.choice`, `Quot.sound`):
+
+```lean
+theorem OClearing.oClearing_NPComplete :
+    NPComplete.CookLevin.NPComplete Instance.encode fun I : Instance => Clearable I.board I.count
+```
+
+* **The problem.** An `Instance` is any rectangular board, given by its H rows of W cells, with a piece count N.
+  `Clearable` is the game: some sequence of exactly N legal locks leaves the board empty.
+* **The encoding.** `Instance.encode` is the bit string 0^W 1 0^H 1 · (the W·H cells, row by row from the bottom,
+  1 = filled) · 0^N 1. `Instance.encode_injective` proves that it is faithful.
+* **NP-completeness.** The definitions are those of
+  [lean-np-complete](https://github.com/starpos/lean-np-complete) by Takashi Hoshino. Computations are deterministic
+  one-tape Turing machines with finitely many states (Mathlib's `TM0`) whose number of steps is bounded by a
+  polynomial in the length of the input string. NP asks for certificates of polynomial length checked by such a
+  machine, and NP-hardness for a many-one reduction computed by such a machine from every language in NP.
+* **The source problem.** That library proves the Cook–Levin theorem and the NP-hardness of 3-SAT, so nothing about
+  the source problem is assumed.
+
+`OClearing.oClearing_language_NPComplete` states the same for a set of bit strings, `ClearingLanguage`, which
+contains the encodings of the clearable instances and rejects every other string.
+
+The proof has these parts.
+
+* **Correctness of the reduction.** `OClearing.reduction`, φ.Sat ↔ Clearable φ.board φ.count, for every well-formed φ.
+* **From 3-SAT to monotone SAT.** `OClearing.translate_sat` and `translate_WF`. Each variable becomes a pair of
+  opposite variables; one unused extra pair keeps the output well-formed for every formula, including the empty one.
+* **The reduction in polynomial time.** `OClearing.threeSAT_to_oClearing`, a `PolyTimeReduction` from 3-SAT to
+  O-clearing.
+* **Membership in NP.** `OClearing.oClearing_inNP`. The certificate contains the boards after each piece and, for each
+  piece, the positions reached after each round of moves. It is longer than the list of lock positions in the paper's
+  short proof, and it can be checked by local conditions only.
+
+The development also proves the following.
+
 * **Eventual clearing.** `OClearing.reduction_eventual`, φ.Sat ↔ ∃ N, Clearable φ.board N.
 * **Other rule variants.** `OClearing.reductionV` allows any set of spawn columns containing a valid
   starting column, and any lock predicate accepting every in-playfield position. The movement region
   remains the playfield plus two spawn rows.
 * **Size.** `OClearing.MCNF.size_bounds` establishes linear bounds on each dimension and N ≤ WH.
   Thus the board area and explicit piece sequence have at most quadratic size.
-* **Certificates.** `OClearing.clearable_iff_check`. A board can be emptied by N pieces exactly when some list
+* **Short certificates.** `OClearing.clearable_iff_check`. A board can be emptied by N pieces exactly when some list
   of N lock positions passes `OClearing.checkPlay`. The theorem `OClearing.Board.mem_reachSet`
   shows that the computed reachable set agrees with the movement rules.
 
-The paper gives the polynomial-time arguments for the construction and verifier, cites the
-NP-hardness of monotone SAT (Gold 1978, Garey and Johnson 1979, LO2), and derives the empty-top-rows
-corollary. These steps are outside the Lean development.
+For eventual clearing and the rule variants, Lean proves the equivalences with satisfiability; their NP-hardness as
+complexity statements is not stated separately in Lean. The corollary on empty top rows is proved in the paper only.
 
 ## The model
 
@@ -59,7 +92,7 @@ the upper cap and the anchor.
 
 ## Building
 
-Lean v4.36.0 with Mathlib v4.36.0 (pinned in `lake-manifest.json`):
+Lean v4.36.0 with Mathlib v4.36.0 and lean-np-complete v0.9.0 (all pinned in `lake-manifest.json`):
 
 ```
 lake exe cache get
@@ -67,16 +100,22 @@ lake build
 lake env lean CheckAxioms.lean
 ```
 
-`CheckAxioms.lean` prints the axioms of the six main theorems; each is `[propext, Classical.choice, Quot.sound]`.
+The first build compiles lean-np-complete, about 700 files, which takes some 15 minutes on two cores. To check the
+Tetris mathematics alone, which needs only Mathlib, run `lake build OClearing`.
+
+`CheckAxioms.lean` prints the axioms of the main theorems; each is `[propext, Classical.choice, Quot.sound]`.
 For an optional check by a separate type checker, run these commands in Bash after building.
 They use Lean's exporter and [Nanoda](https://github.com/ammkrn/nanoda_lib). The configuration
-permits only the three axioms above and prints the six theorem statements.
+permits only the three axioms above and prints the theorem statements.
 
 ```bash
 set -o pipefail
-lake env leanexport OClearing -- $(awk '/^#print axioms /{print $3}' CheckAxioms.lean) |
+lake env leanexport OClearing OClearingNP -- $(awk '/^#print axioms /{print $3}' CheckAxioms.lean) |
   lake env nanoda_bin CheckNanoda.json
 ```
+
+Nanoda accepts the final theorem and all it depends on, including the proof of the Cook–Levin theorem: 28,794
+declarations.
 
 To rebuild the paper, run `latexmk -pdf tetris-o-clearing.tex` in `paper/`.
 
@@ -91,6 +130,12 @@ To rebuild the paper, run `latexmk -pdf tetris-o-clearing.tex` in `paper/`.
 | `OClearing/Complexity.lean` | Size bounds, computed reachability, the verifier `checkPlay` |
 | `OClearing/Slots.lean`, `Funnel.lean`, `Labelled.lean`, `Fresh.lean`, `SlotLemma.lean`, `Order.lean`, `Twin.lean`, `PlayInv.lean`, `BoardFacts.lean`, `Initial.lean`, `Pairs.lean`, `Trace.lean`, `Readers.lean`, `Soundness.lean` | Soundness: column pairs, untouched padding rows, forced pairs of rows, the readers that recover an assignment |
 | `OClearing/Abstract.lean`, `Moves.lean`, `Route.lean`, `Steps.lean`, `CompleteFrame.lean`, `StateF.lean`, `StateBlock.lean`, `ExtRoute.lean`, `BlockSteps.lean`, `Stage.lean`, `Hit.lean`, `Locks.lean`, `FalseLocks.lean`, `Phases.lean`, `Blocks.lean`, `Final.lean` | Completeness: abstract boards, routed locks, the schedule block by block, the caps and the final piece |
+| `OClearingNP/Main.lean` | `oClearing_NPComplete` and `oClearing_language_NPComplete` |
+| `OClearingNP/Instance.lean` | Instances, their encoding and its inverse |
+| `OClearingNP/Source.lean`, `Reduction.lean` | 3-SAT to monotone SAT, the cells of the board by arithmetic tests, the polynomial-time reduction |
+| `OClearingNP/Tableau.lean`, `Verifier.lean` | Certificates, row clearing on matrices, the polynomial-time verifier |
+| `OClearingNP/Lang.lean`, `Machine.lean`, `Definable.lean` | A small language of bounded computations, its compilation to the library's programs with correctness and polynomial bounds, and closure properties |
+| `OClearingNP/Examples.lean` | Small examples of encodings, plays and translations |
 | `CheckAxioms.lean`, `CheckNanoda.json` | Lean axiom report and optional external type check |
 | [`paper/tetris-o-clearing.pdf`](paper/tetris-o-clearing.pdf), [`paper/tetris-o-clearing.tex`](paper/tetris-o-clearing.tex) | The paper and its LaTeX source |
 
@@ -113,13 +158,16 @@ The paper gives further references, including earlier offline, two-type and smal
 * Anything about O-survival (that is Ishibashi, Yoshinaka and Shinohara's result).
 * Hardness under "hard drops only" or high-gravity variants, in which pieces cannot move sideways once low on the
   board.
-* A polynomial-time bound verified inside Lean or a priority guarantee based on a literature search.
+* A priority guarantee based on a literature search.
 
 ## License
 
 The Lean code and the rest of this repository are licensed under the Apache License 2.0 ([LICENSE](LICENSE)), the
 license used by Mathlib. The paper in `paper/` is licensed under CC BY 4.0
 ([paper/LICENSE](paper/LICENSE)). Copyright 2026 David R. Jones.
+
+The dependency lean-np-complete is Copyright 2026 Takashi HOSHINO, Apache License 2.0. It is fetched unmodified at
+commit `72a959ca6179763ede06f869588fc400b659fc32`; no part of it is copied here.
 
 ## Provenance
 

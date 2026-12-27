@@ -8,9 +8,9 @@ import OClearing.Final
 # Main theorem
 
 The reduction from monotone SAT: the board `φ.board` (width `8m+3`, height `8n+5`) can be
-emptied by exactly `φ.count` O pieces iff the monotone formula `φ` is satisfiable. With the size
-bounds and the certificate checker of `Complexity.lean`, and the NP-hardness of monotone SAT, this
-shows that O-only Tetris clearing is NP-complete.
+emptied by exactly `φ.count` O pieces iff the monotone formula `φ` is satisfiable. The library
+`OClearingNP` combines this theorem with a polynomial-time reduction from 3-SAT and a
+polynomial-time verifier, and concludes that O-only Tetris clearing is NP-complete.
 -/
 
 namespace OClearing
