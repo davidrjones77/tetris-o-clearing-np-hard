@@ -17,7 +17,17 @@
     "OClearing.reductionV",
     "OClearing.MCNF.size_bounds",
     "OClearing.clearable_iff_check",
-    "OClearing.Board.mem_reachSet"
+    "OClearing.Board.mem_reachSet",
+    "NPComplete.CookLevin.threeSAT_NPHard",
+    "OClearing.translate_sat",
+    "OClearing.reduce_correct",
+    "OClearing.Instance.encode_injective",
+    "OClearing.exists_encode_iff",
+    "OClearing.threeSAT_to_oClearing",
+    "OClearing.oClearing_NPHard",
+    "OClearing.oClearing_inNP",
+    "OClearing.oClearing_NPComplete",
+    "OClearing.oClearing_language_NPComplete"
   ],
   "pp_options": {
     "proofs": false

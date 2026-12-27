@@ -59,7 +59,7 @@ the upper cap and the anchor.
 
 ## Building
 
-Lean v4.37.1 with Mathlib v4.37.1 (pinned in `lake-manifest.json`):
+Lean v4.36.0 with Mathlib v4.36.0 (pinned in `lake-manifest.json`):
 
 ```
 lake exe cache get
