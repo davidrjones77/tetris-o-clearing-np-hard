@@ -184,4 +184,4 @@ commit `72a959ca6179763ede06f869588fc400b659fc32`; no part of it is copied here.
 
 The result, proof and Lean formalization were developed with substantial assistance from AI systems, mainly Claude
 (Anthropic), with the reduction first proposed by Codex (OpenAI, GPT-6.3 Astra). David R. Jones, who has a background in software
-engineering, directed and checked the work and is responsible for its content.
+engineering, directed the work, had it checked by independent tools, and is responsible for its content.
